@@ -27,8 +27,8 @@
 # =============================================================================
 
 gitops:
-  repoURL: https://github.com/project-lightpath/tssc-validated-pattern.git
-  revision: main
+  repoURL: https://github.com/tkiss28/tssc-validated-pattern.git
+  revision: rhdp-fsc
   # Component charts live at the repo root (x2a-fsc layout).
   componentsPath: components
   # The Tekton Tasks and config are NOT under components/ -- they live at the
@@ -63,8 +63,8 @@ argocd:
 # (e.g. apps.cluster-abcde.example.com, no leading dot). Every hostname the
 # platform publishes derives from it.
 deployer:
-  domain: ""
-  apiUrl: ""
+  domain: "apps.megakecske.kisst.world"
+  apiUrl: "https://api.megakecske.kisst.world:6443"
 
 # Namespace the Tekton layer is installed into. The GitLab seeding job writes
 # the SCM tokens here, and the PaC Repository CR for the application repo is
@@ -128,9 +128,9 @@ keycloak:
 # the Vault entry alone — a pre-loaded key works too.
 # -----------------------------------------------------------------------------
 ai:
-  apiUrl: ""
+  apiUrl: "https://openrouter.ai/api/v1"
   apiKey: ""
-  model: gpt-oss-120b-a5b
+  model: "openai/gpt-oss-120b"
 
 # =============================================================================
 # Components. Sync waves serialize the install; a wave only starts once the
