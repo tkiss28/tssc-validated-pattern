@@ -7,8 +7,8 @@
 # =============================================================================
 global:
   pattern: tssc-validated-pattern
-  repoURL: https://github.com/project-lightpath/tssc-validated-pattern.git
-  targetRevision: main
+  repoURL: https://github.com/tkiss28/tssc-validated-pattern.git
+  targetRevision: flpath-5140_patternize
   # Reuse the cluster's openshift-gitops Argo CD — no second instance is
   # created (verified in the render check), matching the one-cluster rule.
   singleArgoCD: true
