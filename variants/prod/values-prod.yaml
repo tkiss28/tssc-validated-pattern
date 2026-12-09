@@ -272,6 +272,14 @@ clusterGroup:
         value: 'true'
       - name: artifactory.postgresql.serviceAccount.name
         value: artifactory-postgresql
+      # Same F1 release-name family: with no releaseName passthrough the chart
+      # derives the DB-password secret name from the release
+      # (artifactory-chart-postgresql), but the shared component creates
+      # artifactory-postgresql. Pin the client-side secret reference.
+      - name: artifactory.database.secrets.password.name
+        value: artifactory-postgresql
+      - name: artifactory.database.secrets.password.key
+        value: password
       - name: artifactory.serviceAccount.create
         value: 'true'
       - name: artifactory.serviceAccount.name
