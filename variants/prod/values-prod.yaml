@@ -19,8 +19,10 @@ keycloak:
   adminSecretName: keycloak-initial-admin
 ai:
   apiUrl: https://openrouter.ai/api/v1
-  apiKey: z-ai/glm-5.3
-  model: gpt-oss-120b-a5b
+  # Never commit a real key; seed it with `make seed-ai-key` (.env) or let
+  # the RHDP order form inject it.
+  apiKey: ''
+  model: z-ai/glm-5.3
 x-sync-policy: &tssc-sync-policy
   automated:
     prune: true
