@@ -1,5 +1,5 @@
 deployer:
-  domain: apps.example.com
+  domain: apps.megakecske.kisst.world
   apiUrl: ''
 pipelineNamespace: tssc-app-ci
 vault:
@@ -499,7 +499,7 @@ clusterGroup:
       annotations:
         argocd.argoproj.io/sync-wave: "16"
       namespace: spring-boot-example-dev
-      repoURL: https://gitlab-gitlab.apps.example.com/development/spring-boot-example-gitops.git
+      repoURL: https://gitlab-gitlab.apps.megakecske.kisst.world/development/spring-boot-example-gitops.git
       targetRevision: main
       path: app/spring-boot-example
       syncPolicy: *tssc-sync-policy
@@ -511,7 +511,7 @@ clusterGroup:
       annotations:
         argocd.argoproj.io/sync-wave: "16"
       namespace: spring-boot-example-qa
-      repoURL: https://gitlab-gitlab.apps.example.com/development/spring-boot-example-gitops.git
+      repoURL: https://gitlab-gitlab.apps.megakecske.kisst.world/development/spring-boot-example-gitops.git
       targetRevision: main
       path: app/spring-boot-example
       syncPolicy: *tssc-sync-policy
@@ -523,7 +523,7 @@ clusterGroup:
       annotations:
         argocd.argoproj.io/sync-wave: "16"
       namespace: spring-boot-example-prod
-      repoURL: https://gitlab-gitlab.apps.example.com/development/spring-boot-example-gitops.git
+      repoURL: https://gitlab-gitlab.apps.megakecske.kisst.world/development/spring-boot-example-gitops.git
       targetRevision: main
       path: app/spring-boot-example
       syncPolicy: *tssc-sync-policy
@@ -535,7 +535,7 @@ clusterGroup:
       annotations:
         argocd.argoproj.io/sync-wave: "16"
       namespace: lightwell-java-demo-dev
-      repoURL: https://gitlab-gitlab.apps.example.com/development/lightwell-java-demo-app-gitops.git
+      repoURL: https://gitlab-gitlab.apps.megakecske.kisst.world/development/lightwell-java-demo-app-gitops.git
       targetRevision: main
       path: app/lightwell-java-demo
       syncPolicy: *tssc-sync-policy
@@ -547,7 +547,7 @@ clusterGroup:
       annotations:
         argocd.argoproj.io/sync-wave: "16"
       namespace: lightwell-java-demo-qa
-      repoURL: https://gitlab-gitlab.apps.example.com/development/lightwell-java-demo-app-gitops.git
+      repoURL: https://gitlab-gitlab.apps.megakecske.kisst.world/development/lightwell-java-demo-app-gitops.git
       targetRevision: main
       path: app/lightwell-java-demo
       syncPolicy: *tssc-sync-policy
@@ -559,7 +559,7 @@ clusterGroup:
       annotations:
         argocd.argoproj.io/sync-wave: "16"
       namespace: lightwell-java-demo-prod
-      repoURL: https://gitlab-gitlab.apps.example.com/development/lightwell-java-demo-app-gitops.git
+      repoURL: https://gitlab-gitlab.apps.megakecske.kisst.world/development/lightwell-java-demo-app-gitops.git
       targetRevision: main
       path: app/lightwell-java-demo
       syncPolicy: *tssc-sync-policy
