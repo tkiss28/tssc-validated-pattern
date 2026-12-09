@@ -18,8 +18,8 @@ keycloak:
   namespace: keycloak
   adminSecretName: keycloak-initial-admin
 ai:
-  apiUrl: ''
-  apiKey: ''
+  apiUrl: https://openrouter.ai/api/v1
+  apiKey: z-ai/glm-5.3
   model: gpt-oss-120b-a5b
 x-sync-policy: &tssc-sync-policy
   automated:
