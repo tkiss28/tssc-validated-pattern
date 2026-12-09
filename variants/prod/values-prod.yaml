@@ -263,6 +263,15 @@ clusterGroup:
         value: artifactory
       - name: artifactory.postgresql.auth.existingSecret
         value: artifactory-postgresql
+      # The clustergroup chart passes no helm releaseName, so the release (and
+      # bitnami postgres's default SA) derives from the app name:
+      # artifactory-chart-postgresql. The shared artifactory-scc grant
+      # (components/artifactory/templates/scc.yaml) covers artifactory-postgresql
+      # — pin the SA to that name so the postgres pod passes the SCC.
+      - name: artifactory.postgresql.serviceAccount.create
+        value: 'true'
+      - name: artifactory.postgresql.serviceAccount.name
+        value: artifactory-postgresql
       - name: artifactory.serviceAccount.create
         value: 'true'
       - name: artifactory.serviceAccount.name
