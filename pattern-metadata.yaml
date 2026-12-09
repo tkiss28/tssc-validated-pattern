@@ -1,0 +1,43 @@
+---
+# Pattern metadata for the Validated Patterns catalog (sandbox tier).
+# Field reference: validatedpatterns.io / pattern-metadata-schema-reference.
+# NOTE: docs_url / ci_url are placeholders until the docs story lands
+# (Antora assemblies are planned); repo and issues are live.
+metadata_version: "1.0"
+name: tssc-validated-pattern
+pattern_version: "1.0"
+display_name: Trusted Software Supply Chain
+description: >-
+  An end-to-end secure software supply chain: GitLab-hosted CI with
+  AI-assisted remediation and test generation (Tekton + Pipelines as Code),
+  artifact signing and transparency (RHTAS), vulnerability and compliance
+  analysis (RHTPA), and human-gated promotion between dev, qa and prod
+  environments.
+repo_url: https://github.com/project-lightpath/tssc-validated-pattern
+docs_repo_url: https://github.com/project-lightpath/tssc-validated-pattern
+issues_url: https://github.com/project-lightpath/tssc-validated-pattern/issues
+docs_url: https://github.com/project-lightpath/tssc-validated-pattern#readme
+ci_url: https://github.com/project-lightpath/tssc-validated-pattern/actions
+tier: sandbox
+owners: tkiss28
+org: project-lightpath
+requirements:
+  hub:
+    compute:
+      platform:
+        aws:
+          replicas: 3
+          type: m5.2xlarge
+    controlPlane:
+      platform:
+        aws:
+          replicas: 3
+          type: m5.xlarge
+extra_features:
+  hypershift_support: false
+  spoke_support: false
+external_requirements:
+  cluster_sizing_note: >-
+    Inductive sizing; the demo also runs its self-sufficiency components on a
+    single-node OpenShift cluster. Install needs OpenShift GitOps; everything
+    else (Vault, External Secrets, GitLab, object storage) is pattern-local.
