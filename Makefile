@@ -44,6 +44,27 @@ integration-test integration-test-all:
 	 INTEGRATION_NAMESPACE="$(INTEGRATION_NAMESPACE)" \
 	 bash pipelines/tests/run.sh "$(TEST)"
 
+# -----------------------------------------------------------------------------
+# Gitignored local secret input, for clusters where no deployer injects the
+# AI key (RHDP does it for FSC and VP orders; this is the SNO route).
+VAULT_NAMESPACE ?= vault
+VAULT_PATH_PREFIX ?= tssc-validated-pattern
+PIPELINE_NAMESPACE ?= tssc-app-ci
+
+## Seed/update the AI API key into the cluster's Vault (the one credential
+## that is never generated; the vault-secrets Job upserts it only when the
+## deployer injects ai.apiKey and leaves a pre-loaded entry alone).
+## Key source: AI_API_KEY in the environment or a gitignored .env (.env.example).
+seed-ai-key:
+	@if [ -f .env ]; then . ./.env; fi; \
+	test -n "$$AI_API_KEY" || { echo "ERROR: AI_API_KEY not set — export it or put it in a gitignored .env (see .env.example)"; exit 1; }; \
+	VPOD=$$(oc get pod -n $(VAULT_NAMESPACE) -l app.kubernetes.io/name=vault -o name | head -1 | cut -d/ -f2); \
+	test -n "$$VPOD" || { echo "ERROR: no Vault pod found in ns $(VAULT_NAMESPACE)"; exit 1; }; \
+	TOKEN=$$(oc get secret -n $(VAULT_NAMESPACE) vault-token -o jsonpath='{.data.token}' | base64 -d); \
+	oc exec -n $(VAULT_NAMESPACE) $$VPOD -- sh -c "VAULT_TOKEN='$$TOKEN' vault kv put secret/$(VAULT_PATH_PREFIX)/ai-api-key api-key='$$AI_API_KEY'" >/dev/null; \
+	oc annotate externalsecret -n $(PIPELINE_NAMESPACE) ai-agent-secret reconcile.external-secrets.io/force-sync=$$(date +%s) --overwrite >/dev/null 2>&1 || true; \
+	echo "seeded ai-api-key in Vault; ai-agent-secret refresh triggered (ESO picks it up within a minute or two)"
+
 ## Delete only the Kind cluster used by these integration checks.
 kind-integration-down:
 	@PATH="$(INTEGRATION_BIN_DIR):$$PATH" \
