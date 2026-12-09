@@ -62,7 +62,15 @@ data:
         sys.exit("ERROR: artifactory-admin password is not in bootstrap.creds format")
     password = raw[len(prefix):]
 
-    af = "http://artifactory.%s.svc.cluster.local:8082/artifactory" % NS
+    # The helm release name differs between doors (bootstrap pins releaseName
+    # "artifactory"; the clustergroup/VP door derives it from the app name,
+    # "artifactory-chart"), so the Service is named differently per door.
+    # Discover it by label instead of hardcoding.
+    code, svcs = call("/api/v1/namespaces/%s/services?labelSelector=component%%3Dartifactory" % NS)
+    if code != 200 or not svcs.get("items"):
+        sys.exit("ERROR: artifactory Service not found (labelSelector=component=artifactory, code %s)" % code)
+    svc_name = svcs["items"][0]["metadata"]["name"]
+    af = "http://%s.%s.svc.cluster.local:8082/artifactory" % (svc_name, NS)
     settings = (
         '<?xml version="1.0" encoding="UTF-8"?>\n'
         '<settings xmlns="http://maven.apache.org/SETTINGS/1.0.0">\n'
