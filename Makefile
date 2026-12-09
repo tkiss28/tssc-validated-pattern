@@ -1,3 +1,4 @@
+include Makefile-common
 # Kind, kubectl, Kubernetes node image, and Tekton versions used by the local
 # and GitHub Actions integration-test bootstrap.
 KIND_VERSION ?= v0.33.0
