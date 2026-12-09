@@ -148,6 +148,12 @@ rules:
     resources: ["secrets"]
     resourceNames: ["artifactory-admin"]
     verbs: ["get"]
+  # Service discovery by label: the Service name differs between install
+  # doors, so the sync Job lists Services with labelSelector
+  # component=artifactory instead of hardcoding it.
+  - apiGroups: [""]
+    resources: ["services"]
+    verbs: ["get", "list"]
 ---
 apiVersion: rbac.authorization.k8s.io/v1
 kind: RoleBinding
