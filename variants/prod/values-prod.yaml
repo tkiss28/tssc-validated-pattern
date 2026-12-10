@@ -40,6 +40,17 @@ x-sync-policy: &tssc-sync-policy
 clusterGroup:
   name: prod
   targetCluster: in-cluster
+  # Namespace + OperatorGroup (targeting [keycloak], so the rhbk CSV is
+  # namespaced, not AllNamespaces) and the OLM subscription behind the
+  # keycloak app's Keycloak CR. The OG is created by the framework as
+  # keycloak-operator-group for every clusterGroup.namespaces entry.
+  namespaces:
+  - keycloak
+  subscriptions:
+    rhbk:
+      name: rhbk-operator
+      namespace: keycloak
+      channel: stable-v26.6
   applications:
     vault:
       name: vault
@@ -160,6 +171,34 @@ clusterGroup:
       path: pipelines/tasks
       kustomize: true
       syncPolicy: *tssc-sync-policy
+    keycloak:
+      name: keycloak
+      annotations:
+        argocd.argoproj.io/sync-wave: "4"
+      namespace: keycloak
+      # Packaged on charts.validatedpatterns.io (the framework's default
+      # multiSourceRepoUrl), pinned to an exact version.
+      chart: rhbk
+      chartVersion: 0.1.0
+      syncPolicy: *tssc-sync-policy
+      overrides:
+      # The RHBK operator generates the keycloak-initial-admin secret
+      # itself; the chart's adminUser ExternalSecret collides with it
+      # (409) and the keycloak-clients job expects the operator-generated
+      # one anyway.
+      - name: keycloak.adminUser.enabled
+        value: 'false'
+      # sso.<domain> must match the issuerUrl default every consumer
+      # derives (https://sso.<domain>), not the chart's own
+      # keycloak.<localClusterDomain> default.
+      - name: keycloak.ingress.hostname
+        value: '{{ printf "sso.%s" .Values.deployer.domain }}'
+      - name: keycloak.postgresqlDb.passwordVaultKey
+        value: '{{ printf "%s/keycloak-db-password" .Values.vault.pathPrefix }}'
+      - name: global.secretStore.kind
+        value: ClusterSecretStore
+      - name: global.secretStore.name
+        value: '{{ .Values.vault.secretStoreName }}'
     tekton-pipelines:
       name: tekton-pipelines
       annotations:

@@ -23,6 +23,8 @@
 #                               load-bearing credential: Keycloak client,
 #                               oidc-tpa-cli Secret and tpa-secret must all
 #                               carry the SAME value)
+#   keycloak-db-password        Keycloak PostgreSQL (keycloak ns), property
+#                               db-password (the rhbk chart's ExternalSecret)
 #   artifactory-admin-password  Artifactory admin (bootstrap.creds)
 #   artifactory-keys            master-key (32 bytes hex) + join-key (16
 #                               bytes hex), one entry with two keys
