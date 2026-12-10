@@ -195,6 +195,10 @@ clusterGroup:
         value: '{{ printf "sso.%s" .Values.deployer.domain }}'
       - name: keycloak.postgresqlDb.passwordVaultKey
         value: '{{ printf "%s/keycloak-db-password" .Values.vault.pathPrefix }}'
+      # Apply the DB ExternalSecret before PostgreSQL so an ESO webhook
+      # failure triggers a sync retry instead of a wait on the StatefulSet.
+      - name: 'externalSecrets.postgresqlDb.metadata.annotations.argocd\.argoproj\.io/sync-wave'
+        value: '-1'
       - name: global.secretStore.kind
         value: ClusterSecretStore
       - name: global.secretStore.name
