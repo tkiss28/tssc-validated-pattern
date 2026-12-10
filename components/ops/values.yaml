@@ -19,8 +19,8 @@
 #                                ConfigMap mounted to push a single document
 #                                by hand for testing.
 #
-# This component runs AFTER rhtpa-operator (wave 15) so RHTPA is serving
-# before the data-loading Job starts.
+# This component runs after rhtpa-operator (wave 15); the loader waits for
+# the RHTPA and Keycloak routes before authenticating.
 # -----------------------------------------------------------------------------
 
 # Namespace for the prewarm DaemonSet (the pipeline namespace, where Tekton
