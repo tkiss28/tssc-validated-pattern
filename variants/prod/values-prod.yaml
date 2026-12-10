@@ -199,6 +199,7 @@ clusterGroup:
       # failure triggers a sync retry instead of a wait on the StatefulSet.
       - name: 'externalSecrets.postgresqlDb.metadata.annotations.argocd\.argoproj\.io/sync-wave'
         value: '-1'
+        forceString: true
       - name: global.secretStore.kind
         value: ClusterSecretStore
       - name: global.secretStore.name
