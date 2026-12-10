@@ -12,8 +12,8 @@
 # The data comes from ConfigMaps rendered from data/ at the repo root — the
 # same files the RUNBOOK's manual script used, now part of the install.
 #
-# Wave: after rhtpa-operator (15) and app-environments (16) — RHTPA must be
-# serving before the Job starts.
+# Wave: after rhtpa-operator (15) and app-environments (16). The loader
+# waits for the Keycloak and RHTPA routes before authenticating.
 # -----------------------------------------------------------------------------
 ---
 apiVersion: v1

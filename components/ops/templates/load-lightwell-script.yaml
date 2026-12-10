@@ -48,8 +48,36 @@ data:
         except urllib.error.HTTPError as e:
             return e.code, e.read().decode()[:300]
 
+    def probe(url, deadline):
+        timeout = min(5, deadline - time.monotonic())
+        if timeout <= 0:
+            return None
+        # The RHTPA root can serve HTML or redirect; only the status matters.
+        try:
+            with urllib.request.urlopen(url, context=ctx, timeout=timeout) as resp:
+                return resp.status
+        except urllib.error.HTTPError as e:
+            e.close()
+            return e.code
+        except OSError:
+            return None
+
+    # Argo creates this Job after the operator app, not after its routes answer.
+    discovery_url = ISSUER + "/.well-known/openid-configuration"
+    deadline = time.monotonic() + int(os.environ.get("TPA_WAIT_SECONDS", "900"))
+    print("Waiting for Keycloak OIDC discovery and RHTPA", flush=True)
+    while time.monotonic() < deadline:
+        if probe(discovery_url, deadline) == 200:
+            status = probe(RHTPA, deadline)
+            if status is not None and status < 500:
+                print("Keycloak OIDC discovery and RHTPA are ready", flush=True)
+                break
+        time.sleep(max(0, min(15, deadline - time.monotonic())))
+    else:
+        print("WARNING: Keycloak or RHTPA still not ready; proceeding with load", flush=True)
+
     # --- authenticate (client-credentials against Keycloak) -----------------
-    st, discovery = req(ISSUER + "/.well-known/openid-configuration")
+    st, discovery = req(discovery_url)
     if st != 200:
         sys.exit("ERROR: OIDC discovery failed (%s): %s" % (st, discovery))
     token_url = discovery.get("token_endpoint", "")
