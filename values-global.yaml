@@ -9,10 +9,9 @@ global:
   pattern: tssc-validated-pattern
   repoURL: https://github.com/tkiss28/tssc-validated-pattern.git
   targetRevision: flpath-5140_patternize
-  # Reuse the cluster's openshift-gitops Argo CD — no second instance is
-  # created (verified in the render check), matching the one-cluster rule.
+  # Use the instance selected by the Patterns Operator, which sets the
+  # controller's 8Gi memory limit before creating the root application.
   singleArgoCD: true
-  vpArgoNamespace: openshift-gitops
   vpNewFolderDir: true
   # Credentials ride the pattern's own Vault + External Secrets components,
   # not the VP secret loader (values-secret.yaml) — nothing to load here.
