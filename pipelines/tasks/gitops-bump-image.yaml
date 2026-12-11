@@ -187,6 +187,15 @@ spec:
         cd "${WORK}"
         git remote set-url origin "${CLEAN_URL}"
 
+        # Two promoters can race on the same promotion (CI's finally task and
+        # the smoke's promote-dev both bump dev). Refresh to the remote tip
+        # AFTER cloning, so a promotion that landed while we cloned is seen
+        # as already-done by the tag check below instead of failing the push
+        # later (non-fast-forward on the same gitops/<env>-image-<tag> branch
+        # -- exactly how demo-smoke-lightwell-java-demo-app failed 12-11).
+        git fetch --quiet origin "${BASE_BRANCH}"
+        git reset --hard --quiet FETCH_HEAD
+
         if [ ! -f "${VALUES_PATH}" ]; then
           echo "ERROR: ${VALUES_PATH} not found in ${CLEAN_URL} @ ${BASE_BRANCH}." >&2
           exit 1
@@ -221,6 +230,16 @@ spec:
         git config user.name  "TSSC GitOps Bot"
 
         BRANCH="gitops/${ENVIRONMENT}-image-${IMAGE_TAG}"
+        # The race can still strike between our fetch and our push: if the
+        # remote already carries this branch, another promoter opened the
+        # identical bump and this run is a no-op (its MR carries the
+        # promotion), not a failure.
+        if git ls-remote --heads "${AUTH_URL}" "${BRANCH}" | grep -q .; then
+          echo "${BRANCH} already on the remote; another promoter already opened this promotion."
+          printf '' > "$(results.MR_URL.path)"
+          printf '0' > "$(results.MERGED.path)"
+          exit 0
+        fi
         git checkout -q -b "${BRANCH}"
         git add "${VALUES_PATH}"
         git commit -q -m "Promote ${ENVIRONMENT}: image tag ${OLD_TAG} -> ${IMAGE_TAG}"
