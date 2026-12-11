@@ -1,0 +1,6 @@
+apiVersion: v2
+name: app-environments
+description: Argo Applications for the demo applications' dev/qa/prod environments (tracks the in-cluster GitLab)
+type: application
+version: 0.0.0
+appVersion: "1.0.0"
