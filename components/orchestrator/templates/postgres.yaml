@@ -46,14 +46,20 @@ data:
   init.sql: |
     CREATE USER orchestrator WITH PASSWORD '__DB_PASSWORD__';
     CREATE USER temporal WITH PASSWORD '__DB_PASSWORD__';
+    # Third leg the operator requires since build 2026.8.1796940708: a
+    # dedicated execution-plane database (CSV: "PostgreSQL database with
+    # separate databases for backend, Temporal, and Execution Plane").
+    CREATE USER execution_plane WITH PASSWORD '__DB_PASSWORD__';
 
     CREATE DATABASE orchestrator OWNER orchestrator;
     CREATE DATABASE temporal OWNER temporal;
     CREATE DATABASE temporal_visibility OWNER temporal;
+    CREATE DATABASE execution_plane OWNER execution_plane;
 
     GRANT ALL PRIVILEGES ON DATABASE orchestrator TO orchestrator;
     GRANT ALL PRIVILEGES ON DATABASE temporal TO temporal;
     GRANT ALL PRIVILEGES ON DATABASE temporal_visibility TO temporal;
+    GRANT ALL PRIVILEGES ON DATABASE execution_plane TO execution_plane;
 
     -- Connect to the orchestrator database and install the required extension.
     \c orchestrator orchestrator
