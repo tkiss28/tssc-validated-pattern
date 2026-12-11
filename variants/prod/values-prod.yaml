@@ -20,6 +20,14 @@ keycloak:
   realm: backstage
   namespace: keycloak
   adminSecretName: keycloak-initial-admin
+odf:
+  # O-1: standalone MCG (NooBaa S3 only, no Ceph) — S3 is the demo's only
+  # ODF consumption (quay + trustify ObjectBucketClaims); every block PVC
+  # rides the cluster default StorageClass.
+  mcgStandalone: true
+  # '' lets the ODF operator pick the NooBaa DB volume's class (the cluster
+  # default, e.g. lvms-vg1 on SNO). Pin per-cluster when that is wrong.
+  noobaaDbStorageClassName: ''
 ai:
   apiUrl: https://openrouter.ai/api/v1
   # Never commit a real key; seed it with `make seed-ai-key` (.env) or let
@@ -49,6 +57,12 @@ clusterGroup:
   # keycloak-operator-group for every clusterGroup.namespaces entry.
   namespaces:
   - keycloak
+  # ODF home: the framework's OperatorGroup (openshift-storage-operator-group,
+  # targeting [openshift-storage]) is what lets the odf-operator Subscription
+  # resolve namespaced — the SNO-proven mode. shortcut: a second OG in this
+  # namespace throws MultipleOperatorGroupsFound — on clusters with a manual
+  # ODF install, remove that OperatorGroup before the first pattern install.
+  - openshift-storage
   subscriptions:
     rhbk:
       name: rhbk-operator
@@ -56,6 +70,14 @@ clusterGroup:
       channel: stable-v26.6
       # Keep this Subscription alive through app deletion/uninstall so its
       # CSV is never orphaned (an unreferenced CSV blocks reinstall).
+      annotations:
+        argocd.argoproj.io/sync-options: "Prune=false,Delete=false"
+    # ODF operator behind the odf app below (O-1). Channel left unset: OLM
+    # uses the catalog default, which tracks the cluster's ODF window
+    # (stable-4.21 on the 4.21 catalog), as devsecops wires it.
+    odf-operator:
+      name: odf-operator
+      namespace: openshift-storage
       annotations:
         argocd.argoproj.io/sync-options: "Prune=false,Delete=false"
   applications:
@@ -213,6 +235,27 @@ clusterGroup:
         value: ClusterSecretStore
       - name: global.secretStore.name
         value: '{{ .Values.vault.secretStoreName }}'
+    odf:
+      name: odf
+      annotations:
+        argocd.argoproj.io/sync-wave: "4"
+      namespace: openshift-storage
+      # O-1: the pinned ODF chart fork (one commit over upstream v0.3.5) that
+      # adds odf.mcgStandalone; a git-source app, so no chartVersion. Switch
+      # to the published chart + chartVersion once a release includes
+      # standalone MCG (upstream PR pending).
+      repoURL: https://github.com/tkiss28/openshift-data-foundations-chart
+      targetRevision: 0a2d14a0b862ffad75396268648ac096316e30bf
+      path: .
+      syncPolicy: *tssc-sync-policy
+      overrides:
+      - name: odf.mcgStandalone
+        value: '{{ .Values.odf.mcgStandalone }}'
+      # '' leaves the NooBaa DB volume's class to the ODF operator; Argo
+      # drops empty-string helm parameters unless forceString is set.
+      - name: odf.noobaaDbStorageClassName
+        value: '{{ .Values.odf.noobaaDbStorageClassName }}'
+        forceString: true
     tekton-pipelines:
       name: tekton-pipelines
       annotations:
