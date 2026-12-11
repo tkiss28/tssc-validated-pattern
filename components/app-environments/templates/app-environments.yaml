@@ -1,0 +1,61 @@
+{{- if not .Values.domain }}
+{{- fail "app-environments: set domain to the cluster's apps subdomain (the clustergroup entry passes global.hubClusterDomain)" }}
+{{- end }}
+{{- $gitlabHost := printf "gitlab-%s.%s" .Values.gitlabNamespace .Values.domain }}
+# -----------------------------------------------------------------------------
+# Each Application tracks the gitops repository the GitLab seeding job imports;
+# a promotion merged there (an MR bumping image.tag in the environment's values
+# file) rolls that deployment.
+#
+# Wave 16, after everything else, on purpose: the Application's health includes
+# the Deployment pulling its image, and on a fresh cluster the imported values
+# file's initial tag does not exist in Quay until the first ci-build-publish run
+# promotes a real one. Expect ImagePullBackOff here until promotions land --
+# that is the demo working as designed. The install-time smoke (the seeding
+# job's demo-smoke PipelineRun, see pipelines/pipelines/demo-smoke.yaml) lands
+# those first promotions for every environment, so the board goes green shortly
+# after install.
+# -----------------------------------------------------------------------------
+{{- range $app := .Values.apps }}
+{{- range $env := $app.environments }}
+---
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: {{ printf "%s-%s" $app.name $env.name }}
+  namespace: {{ $.Values.argocdNamespace }}
+  labels:
+    validatedpatterns.io/pattern: {{ $.Values.global.pattern }}
+  annotations:
+    argocd.argoproj.io/sync-wave: {{ $.Values.syncWave | quote }}
+  finalizers:
+  - resources-finalizer.argocd.argoproj.io/foreground
+spec:
+  destination:
+    name: in-cluster
+    namespace: {{ $env.namespace }}
+  project: {{ $.Values.argocdProject }}
+  source:
+    repoURL: https://{{ $gitlabHost }}/{{ $app.gitGroup }}/{{ $app.gitopsRepo }}.git
+    targetRevision: {{ $app.revision }}
+    path: {{ $app.chartPath }}
+    helm:
+      valueFiles:
+      - values.yaml
+      - {{ $env.valuesFile }}
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    retry:
+      limit: 30
+      backoff:
+        duration: 5s
+        factor: 2
+        maxDuration: 2m
+    syncOptions:
+    - CreateNamespace=true
+    - RespectIgnoreDifferences=true
+    - SkipDryRunOnMissingResource=true
+{{- end }}
+{{- end }}

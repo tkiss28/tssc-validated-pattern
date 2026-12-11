@@ -1,0 +1,66 @@
+---
+# =============================================================================
+# The demo applications' dev/qa/prod environments.
+#
+# Mirrors bootstrap/templates/app-environments.yaml: both doors render the same
+# six Argo Applications, each tracking a gitops repository in the pattern's own
+# in-cluster GitLab. The clustergroup (Validated Patterns) door consumes this
+# as a `path:` application, because clustergroup emits an app entry's repoURL
+# verbatim -- the GitLab host can only be derived from the cluster domain
+# inside a chart like this one.
+#
+# The app set below is pattern glue, not per-install configuration: it must
+# stay in sync with the seeding list in components/gitlab/values.yaml, which
+# creates these repositories. (Collapsing the two into one list is a follow-up.)
+# =============================================================================
+
+# The cluster's apps subdomain, e.g. apps.<cluster>.<base-domain>. No default
+# is possible; the clustergroup entry passes the operator-injected
+# global.hubClusterDomain, the FSC door its deployer.domain.
+domain: ''
+# Namespace of the pattern's own GitLab; the host is gitlab-<ns>.<domain>.
+gitlabNamespace: gitlab
+# The Argo instance these Applications are created in (vp-gitops under the
+# Validated Patterns door, openshift-gitops under the FSC door).
+argocdNamespace: openshift-gitops
+argocdProject: default
+syncWave: "16"
+
+global:
+  # Only the Application label uses this; clustergroup always passes the real
+  # pattern name as a parameter.
+  pattern: tssc-validated-pattern
+
+# One entry per demo application; `name` prefixes its per-environment
+# Application names (spring-boot-example-dev, ...).
+apps:
+  - name: spring-boot-example
+    gitGroup: development
+    gitopsRepo: spring-boot-example-gitops
+    revision: main
+    chartPath: app/spring-boot-example
+    environments:
+      - name: dev
+        namespace: spring-boot-example-dev
+        valuesFile: environments/dev/values.yaml
+      - name: qa
+        namespace: spring-boot-example-qa
+        valuesFile: environments/qa/values.yaml
+      - name: prod
+        namespace: spring-boot-example-prod
+        valuesFile: environments/prod/values.yaml
+  - name: lightwell-java-demo
+    gitGroup: development
+    gitopsRepo: lightwell-java-demo-app-gitops
+    revision: main
+    chartPath: app/lightwell-java-demo
+    environments:
+      - name: dev
+        namespace: lightwell-java-demo-dev
+        valuesFile: environments/dev/values.yaml
+      - name: qa
+        namespace: lightwell-java-demo-qa
+        valuesFile: environments/qa/values.yaml
+      - name: prod
+        namespace: lightwell-java-demo-prod
+        valuesFile: environments/prod/values.yaml

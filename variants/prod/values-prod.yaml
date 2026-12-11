@@ -1,5 +1,8 @@
+# The cluster's apps subdomain is NOT set here: every consumer takes it from
+# global.hubClusterDomain, which the Patterns Operator injects at install
+# (= apps.<cluster-domain>). Components keep the deployer.domain key spelling
+# they share with the FSC door; only the value's source changed.
 deployer:
-  domain: apps.megakecske.kisst.world
   apiUrl: ''
 pipelineNamespace: tssc-app-ci
 vault:
@@ -129,7 +132,7 @@ clusterGroup:
       - name: argocd.namespace
         value: '{{ .Values.global.vpArgoNamespace }}'
       - name: deployer.domain
-        value: '{{ .Values.deployer.domain }}'
+        value: '{{ .Values.global.hubClusterDomain }}'
       - name: deployer.apiUrl
         value: '{{ .Values.deployer.apiUrl }}'
       - name: pipelineNamespace
@@ -141,9 +144,9 @@ clusterGroup:
       - name: ai.apiUrl
         value: '{{ .Values.ai.apiUrl }}'
       - name: tpa.url
-        value: '{{ printf "https://server-trusted-profile-analyzer.%s" .Values.deployer.domain }}'
+        value: '{{ printf "https://server-trusted-profile-analyzer.%s" .Values.global.hubClusterDomain }}'
       - name: oidc.issuerUrl
-        value: '{{ .Values.keycloak.issuerUrl | default (printf "https://sso.%s/realms/%s" .Values.deployer.domain
+        value: '{{ .Values.keycloak.issuerUrl | default (printf "https://sso.%s/realms/%s" .Values.global.hubClusterDomain
           .Values.keycloak.realm) }}'
       - name: vault.kvMount
         value: '{{ .Values.vault.kvMount }}'
@@ -194,7 +197,7 @@ clusterGroup:
       # derives (https://sso.<domain>), not the chart's own
       # keycloak.<localClusterDomain> default.
       - name: keycloak.ingress.hostname
-        value: '{{ printf "sso.%s" .Values.deployer.domain }}'
+        value: '{{ printf "sso.%s" .Values.global.hubClusterDomain }}'
       - name: keycloak.postgresqlDb.passwordVaultKey
         value: '{{ printf "%s/keycloak-db-password" .Values.vault.pathPrefix }}'
       # Apply the DB ExternalSecret before PostgreSQL so an ESO webhook
@@ -236,12 +239,12 @@ clusterGroup:
       syncPolicy: *tssc-sync-policy
       overrides:
       - name: global.cluster.subdomain
-        value: '{{ .Values.deployer.domain }}'
+        value: '{{ .Values.global.hubClusterDomain }}'
       - name: namespace
         value: '{{ .Values.keycloak.namespace }}'
       - name: keycloakUrl
         value: '{{ .Values.keycloak.issuerUrl | replace (printf "/realms/%s" .Values.keycloak.realm) ""
-          | default (printf "https://sso.%s" .Values.deployer.domain) }}'
+          | default (printf "https://sso.%s" .Values.global.hubClusterDomain) }}'
       - name: realm
         value: '{{ .Values.keycloak.realm }}'
       - name: tlsVerify
@@ -359,7 +362,7 @@ clusterGroup:
       syncPolicy: *tssc-sync-policy
       overrides:
       - name: cluster.subdomain
-        value: '{{ .Values.deployer.domain }}'
+        value: '{{ .Values.global.hubClusterDomain }}'
       - name: gitops.repoUrl
         value: '{{ .Values.global.repoURL }}'
       - name: gitops.revision
@@ -391,7 +394,7 @@ clusterGroup:
       syncPolicy: *tssc-sync-policy
       overrides:
       - name: global.cluster.subdomain
-        value: '{{ .Values.deployer.domain }}'
+        value: '{{ .Values.global.hubClusterDomain }}'
       - name: quay-registry.quay.adminPasswordSecret
         value: tssc-quay-admin
       - name: quay-registry.quay.organizations[0]
@@ -449,7 +452,7 @@ clusterGroup:
         - /spec/tuf/replicas
       overrides:
       - name: global.cluster.subdomain
-        value: '{{ .Values.deployer.domain }}'
+        value: '{{ .Values.global.hubClusterDomain }}'
       - name: trusted-artifact-signer.namespace
         value: trusted-artifact-signer
       - name: trusted-artifact-signer.realm
@@ -463,13 +466,13 @@ clusterGroup:
       syncPolicy: *tssc-sync-policy
       overrides:
       - name: global.cluster.subdomain
-        value: '{{ .Values.deployer.domain }}'
+        value: '{{ .Values.global.hubClusterDomain }}'
       - name: storage.type
         value: s3
       - name: storage.bucketName
         value: trustify
       - name: oidc.issuerUrl
-        value: '{{ .Values.keycloak.issuerUrl | default (printf "https://sso.%s/realms/%s" .Values.deployer.domain
+        value: '{{ .Values.keycloak.issuerUrl | default (printf "https://sso.%s/realms/%s" .Values.global.hubClusterDomain
           .Values.keycloak.realm) }}'
       - name: oidc.caConfigMap
         value: ''
@@ -488,7 +491,7 @@ clusterGroup:
       syncPolicy: *tssc-sync-policy
       overrides:
       - name: domain
-        value: '{{ .Values.deployer.domain }}'
+        value: '{{ .Values.global.hubClusterDomain }}'
       - name: namespace
         value: automation-orchestrator-operator-system
       - name: dbPasswordSecret
@@ -516,7 +519,7 @@ clusterGroup:
       syncPolicy: *tssc-sync-policy
       overrides:
       - name: domain
-        value: '{{ .Values.deployer.domain }}'
+        value: '{{ .Values.global.hubClusterDomain }}'
       - name: namespace
         value: trusted-profile-analyzer
       - name: createOperatorGroup
@@ -530,9 +533,9 @@ clusterGroup:
       - name: trustedProfileAnalyzer.storage.bucket
         value: trustify
       - name: trustedProfileAnalyzer.storage.regionEndpoint
-        value: '{{ printf "https://s3-openshift-storage.%s:443" .Values.deployer.domain }}'
+        value: '{{ printf "https://s3-openshift-storage.%s:443" .Values.global.hubClusterDomain }}'
       - name: trustedProfileAnalyzer.oidc.issuerUrl
-        value: '{{ .Values.keycloak.issuerUrl | default (printf "https://sso.%s/realms/%s" .Values.deployer.domain
+        value: '{{ .Values.keycloak.issuerUrl | default (printf "https://sso.%s/realms/%s" .Values.global.hubClusterDomain
           .Values.keycloak.realm) }}'
     ops:
       name: ops
@@ -547,9 +550,9 @@ clusterGroup:
       - name: agentImage
         value: quay.io/sscdemo/ai-agent-maven-aider:v1.0.1
       - name: tpa.url
-        value: '{{ printf "https://server-trusted-profile-analyzer.%s" .Values.deployer.domain }}'
+        value: '{{ printf "https://server-trusted-profile-analyzer.%s" .Values.global.hubClusterDomain }}'
       - name: oidc.issuerUrl
-        value: '{{ .Values.keycloak.issuerUrl | default (printf "https://sso.%s/realms/%s" .Values.deployer.domain
+        value: '{{ .Values.keycloak.issuerUrl | default (printf "https://sso.%s/realms/%s" .Values.global.hubClusterDomain
           .Values.keycloak.realm) }}'
       - name: tls.caConfigMap
         value: ''
@@ -559,75 +562,22 @@ clusterGroup:
         value: '{{ .Values.vault.pathPrefix }}'
       - name: vault.secretStoreName
         value: '{{ .Values.vault.secretStoreName }}'
-    spring-boot-example-dev:
-      name: spring-boot-example-dev
+    # The demo applications' dev/qa/prod environments -- the consumer end of
+    # the CD chain. An in-repo chart rather than six entries here, because
+    # their repoURL points at the pattern's OWN in-cluster GitLab
+    # (gitlab-<ns>.<cluster apps domain>) and clustergroup emits an entry's
+    # repoURL verbatim, without tpl. The chart derives the host from the
+    # domain the Patterns Operator injects, so this is correct on any cluster.
+    app-environments:
+      name: app-environments
       annotations:
         argocd.argoproj.io/sync-wave: "16"
-      namespace: spring-boot-example-dev
-      repoURL: https://gitlab-gitlab.apps.megakecske.kisst.world/development/spring-boot-example-gitops.git
-      targetRevision: main
-      path: app/spring-boot-example
+      path: components/app-environments
       syncPolicy: *tssc-sync-policy
-      extraValueFiles:
-      - values.yaml
-      - environments/dev/values.yaml
-    spring-boot-example-qa:
-      name: spring-boot-example-qa
-      annotations:
-        argocd.argoproj.io/sync-wave: "16"
-      namespace: spring-boot-example-qa
-      repoURL: https://gitlab-gitlab.apps.megakecske.kisst.world/development/spring-boot-example-gitops.git
-      targetRevision: main
-      path: app/spring-boot-example
-      syncPolicy: *tssc-sync-policy
-      extraValueFiles:
-      - values.yaml
-      - environments/qa/values.yaml
-    spring-boot-example-prod:
-      name: spring-boot-example-prod
-      annotations:
-        argocd.argoproj.io/sync-wave: "16"
-      namespace: spring-boot-example-prod
-      repoURL: https://gitlab-gitlab.apps.megakecske.kisst.world/development/spring-boot-example-gitops.git
-      targetRevision: main
-      path: app/spring-boot-example
-      syncPolicy: *tssc-sync-policy
-      extraValueFiles:
-      - values.yaml
-      - environments/prod/values.yaml
-    lightwell-java-demo-dev:
-      name: lightwell-java-demo-dev
-      annotations:
-        argocd.argoproj.io/sync-wave: "16"
-      namespace: lightwell-java-demo-dev
-      repoURL: https://gitlab-gitlab.apps.megakecske.kisst.world/development/lightwell-java-demo-app-gitops.git
-      targetRevision: main
-      path: app/lightwell-java-demo
-      syncPolicy: *tssc-sync-policy
-      extraValueFiles:
-      - values.yaml
-      - environments/dev/values.yaml
-    lightwell-java-demo-qa:
-      name: lightwell-java-demo-qa
-      annotations:
-        argocd.argoproj.io/sync-wave: "16"
-      namespace: lightwell-java-demo-qa
-      repoURL: https://gitlab-gitlab.apps.megakecske.kisst.world/development/lightwell-java-demo-app-gitops.git
-      targetRevision: main
-      path: app/lightwell-java-demo
-      syncPolicy: *tssc-sync-policy
-      extraValueFiles:
-      - values.yaml
-      - environments/qa/values.yaml
-    lightwell-java-demo-prod:
-      name: lightwell-java-demo-prod
-      annotations:
-        argocd.argoproj.io/sync-wave: "16"
-      namespace: lightwell-java-demo-prod
-      repoURL: https://gitlab-gitlab.apps.megakecske.kisst.world/development/lightwell-java-demo-app-gitops.git
-      targetRevision: main
-      path: app/lightwell-java-demo
-      syncPolicy: *tssc-sync-policy
-      extraValueFiles:
-      - values.yaml
-      - environments/prod/values.yaml
+      # Rendered as --set domain=<global.hubClusterDomain> (= apps.<cluster>),
+      # injected by the Patterns Operator at install time.
+      extraHubClusterDomainFields:
+      - domain
+      overrides:
+      - name: argocdNamespace
+        value: '{{ .Values.global.vpArgoNamespace }}'
