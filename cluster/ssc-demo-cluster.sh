@@ -24,13 +24,14 @@ Environment:
   SSC_GITOPS_CHANNEL       Bootstrap channel (default: catalog defaultChannel)
   SSC_WAIT_TIMEOUT         Per-stage bootstrap/preparation timeout (default: 15m)
                            Positive integer duration with s, m, or h suffix
-  SSC_STORAGE_MODE         odf (default), install-odf, or filesystem
+  SSC_STORAGE_MODE         odf (default), install-odf, mcg-standalone, or filesystem
   SSC_STORAGE_CLASS        PVC StorageClass (default: discover the default class)
   SSC_STORAGE_NAMESPACE    ODF namespace (default: openshift-storage)
   SSC_STORAGE_CLUSTER_NAME ODF StorageCluster (default: ocs-storagecluster)
   SSC_NOOBAA_NAME           NooBaa instance (default: noobaa)
 
 install-odf checks filesystem storage but defers ODF readiness until installation.
+mcg-standalone is satisfied by a StorageCluster with NooBaa only (no CephCluster).
 filesystem requires the runbook's filesystem RHTPA / disabled Quay overrides.
 EOF
 }
@@ -190,7 +191,7 @@ MIN_WORKERS="${SSC_MIN_READY_WORKERS:-3}"
 STORAGE_MODE="${SSC_STORAGE_MODE:-odf}"
 [[ "$MIN_WORKERS" =~ ^[0-9]+$ ]] || fail 'SSC_MIN_READY_WORKERS must be a nonnegative integer'
 case "$STORAGE_MODE" in
-  odf|install-odf|filesystem) ;;
+  odf|install-odf|mcg-standalone|filesystem) ;;
   *) fail 'SSC_STORAGE_MODE must be odf, install-odf, or filesystem' ;;
 esac
 command -v oc >/dev/null || fail 'oc is required'
@@ -233,16 +234,22 @@ else
     | length == 1' >/dev/null || fail 'Expected one default StorageClass; set SSC_STORAGE_CLASS explicitly otherwise'
 fi
 
-if [[ "$STORAGE_MODE" == odf ]]; then
-  storage_ns="${SSC_STORAGE_NAMESPACE:-openshift-storage}"
-  oc -n "$storage_ns" get storagecluster "${SSC_STORAGE_CLUSTER_NAME:-ocs-storagecluster}" \
-    -o json | jq -e '.status.phase == "Ready"' >/dev/null || fail 'ODF StorageCluster is not Ready'
-  oc -n "$storage_ns" get cephcluster -o json | jq -e \
-    '.items | length > 0 and all(.[]; .status.ceph.health == "HEALTH_OK")' \
-    >/dev/null || fail 'Ceph must report HEALTH_OK'
-  oc -n "$storage_ns" get noobaa "${SSC_NOOBAA_NAME:-noobaa}" -o json | jq -e \
-    '.status.phase == "Ready"' >/dev/null || fail 'NooBaa is not Ready'
-else
-  printf 'ODF readiness skipped (%s). Apply the matching runbook overrides before deployment.\n' "$STORAGE_MODE"
-fi
+case "$STORAGE_MODE" in
+  odf|mcg-standalone)
+    storage_ns="${SSC_STORAGE_NAMESPACE:-openshift-storage}"
+    oc -n "$storage_ns" get storagecluster "${SSC_STORAGE_CLUSTER_NAME:-ocs-storagecluster}" \
+      -o json | jq -e '.status.phase == "Ready"' >/dev/null || fail 'ODF StorageCluster is not Ready'
+    oc -n "$storage_ns" get noobaa "${SSC_NOOBAA_NAME:-noobaa}" -o json | jq -e \
+      '.status.phase == "Ready"' >/dev/null || fail 'NooBaa is not Ready'
+    # MCG standalone runs no Ceph at all, so only the full-odf mode requires it.
+    if [[ "$STORAGE_MODE" == odf ]]; then
+      oc -n "$storage_ns" get cephcluster -o json | jq -e \
+        '.items | length > 0 and all(.[]; .status.ceph.health == "HEALTH_OK")' \
+        >/dev/null || fail 'Ceph must report HEALTH_OK'
+    fi
+    ;;
+  *)
+    printf 'ODF readiness skipped (%s). Apply the matching runbook overrides before deployment.\n' "$STORAGE_MODE"
+    ;;
+esac
 printf 'Preflight passed. No cluster resources were changed.\n'

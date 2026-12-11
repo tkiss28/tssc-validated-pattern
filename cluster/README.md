@@ -36,7 +36,10 @@ SSC_STORAGE_CLASS=ocs-external-storagecluster-cephfs \
 Otherwise exactly one default class is required. Set `SSC_STORAGE_MODE=install-odf`
 when ODF will be installed through the runbook; its readiness checks are deferred,
 not satisfied. Verify the ODF channel and block class separately, then re-run in
-`odf` mode after installation. Use `SSC_STORAGE_MODE=filesystem` only with the
+`odf` mode after installation. Use `SSC_STORAGE_MODE=mcg-standalone` when ODF runs
+the standalone Multicloud Object Gateway (NooBaa S3 only, no Ceph): a Ready
+StorageCluster and NooBaa satisfy it and no Ceph health is checked. Use
+`SSC_STORAGE_MODE=filesystem` only with the
 runbook's RHTPA filesystem fallback and Quay disabled. This mode does not make
 those Helm overrides for you or verify that a class supports the required access
 modes. `--help` lists the ODF resource-name and Argo CD overrides.
