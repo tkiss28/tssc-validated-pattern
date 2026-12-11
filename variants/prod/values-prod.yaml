@@ -54,6 +54,10 @@ clusterGroup:
       name: rhbk-operator
       namespace: keycloak
       channel: stable-v26.6
+      # Keep this Subscription alive through app deletion/uninstall so its
+      # CSV is never orphaned (an unreferenced CSV blocks reinstall).
+      annotations:
+        argocd.argoproj.io/sync-options: "Prune=false,Delete=false"
   applications:
     vault:
       name: vault
