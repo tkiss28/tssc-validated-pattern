@@ -1,5 +1,5 @@
 {
-  "schema_version": "2.0.0",
+  "schema_version": "2.1.0",
   "name": "Remediate Next Gitlab",
   "description": "New workflow",
   "triggers": [
@@ -38,10 +38,9 @@
     },
     {
       "id": "activity_7f617cb7_f02d_462c_82dd_60d2dbc507e0",
-      "type": "script",
+      "type": "script_bash",
       "name": "Output rejected URL",
       "parameters": {
-        "language": "bash",
         "code": "echo ${activity_c9bacf41_52b9_46f1_9d2f_06c1bd0f404c.result.content} was rejected"
       },
       "settings": {},
@@ -67,10 +66,9 @@
     },
     {
       "id": "activity_4e7518e4_8b44_45c9_b983_7f3fea28bd08",
-      "type": "script",
+      "type": "script_python",
       "name": "Pull out Title, Desc, URL from Gitlab Issues",
       "parameters": {
-        "language": "python",
         "code": "import json\r\n\r\nissues = ${activity_de63a31a_41b4_4acc_8a50_aa70cb7b4242.body}\r\n\r\nresult = [\r\n    {\r\n        \"title\": issue.get(\"title\"),\r\n        \"description\": issue.get(\"description\"),\r\n        \"notes_link\": issue.get(\"_links\", {}).get(\"notes\"),\r\n    }\r\n    for issue in issues\r\n]\r\n\r\nprint(json.dumps(result, indent=2, ensure_ascii=False))"
       },
       "settings": {},

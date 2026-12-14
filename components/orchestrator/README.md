@@ -56,7 +56,10 @@ Kubernetes API — the same pattern as `start-gitops-cd-dev` — and:
    `credential_id` when it created a credential), best-effort creates a
    GitLab credential from `scm-auth-secret`, and imports-or-updates
    (match by name → `PATCH` with `expected_version`, else `POST` with
-   `is_import: true`) then publishes each workflow.
+   `is_import: true`) then publishes each workflow. The JSONs are
+   `schema_version` 2.1.0 with split `script_python`/`script_bash` nodes:
+   operator build 2026.8.1796940708 removed the unified `script` node type,
+   so 2.0.0 definitions fail publish validation.
 
 The script is idempotent, so Argo-triggered retries (the Job carries
 `Replace=true,Force=true` like the GitLab seeding Job) are safe. It never
