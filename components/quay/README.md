@@ -100,11 +100,11 @@ will not delete it.
 dependency RHTPA's default `s3` storage has, so on a cluster built for this
 demo it is already satisfied.
 
-The `quay-noobaa` pre-flight Job exists because ODF creates its default
-BackingStore asking for 256Mi while the agent pod needs at least 400Mi — left
-alone it sits in `Rejected` and the registry never gets a bucket. The job waits
-for NooBaa, patches the BackingStore's resources, then waits for it to go
-Ready.
+The `quay-noobaa` pre-flight Job waits for NooBaa and its default BackingStore.
+If the store is a `pv-pool`, the job increases the agent pod's resources:
+some defaults request 256Mi, below the 400Mi minimum, leaving the store in
+`Rejected`. Other backing store types, such as `aws-s3`, are left unchanged.
+The job waits for the BackingStore to become `Ready` in either case.
 
 Its `backoffLimit` is 6, not upstream's 100. Each attempt spends up to 20
 minutes retrying, so on a cluster with no ODF at all a high limit turns a clear
