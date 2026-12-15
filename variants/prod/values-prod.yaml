@@ -29,11 +29,14 @@ odf:
   # default, e.g. lvms-vg1 on SNO). Pin per-cluster when that is wrong.
   noobaaDbStorageClassName: ''
 ai:
-  apiUrl: https://openrouter.ai/api/v1
+  # Empty on purpose: the committed ai-agent-config defaults (Red Hat MaaS)
+  # stand, and `make seed-ai-key` can override them per cluster from .env.
+  # Setting them here pins the endpoint in Git and beats that override.
+  apiUrl: ''
   # Never commit a real key; seed it with `make seed-ai-key` (.env) or let
   # the RHDP order form inject it.
   apiKey: ''
-  model: z-ai/glm-5.3
+  model: ''
 x-sync-policy: &tssc-sync-policy
   automated:
     prune: true
