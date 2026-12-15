@@ -1,4 +1,4 @@
-# TSSC validated pattern — the bootstrap chart
+# TSSC validated pattern: the bootstrap chart
 
 > The **RHDP Field Sourced Content (FSC)** install path, kept for existing
 > deployments. New installs use the
@@ -24,22 +24,22 @@ chart renders one child Application per component, and each child sources
 | `components/quay` | vendored from the same, plus the robot-account wiring | the registry images are published to, and the `quay-push` credential |
 | `components/rhtas` | vendored from the same | Fulcio / Rekor / CTlog / TSA / TUF for keyless signing |
 | `components/rhtpa-prerequisites` | vendored from the same | RHTPA's Postgres, OIDC secret and S3 bucket |
-| `components/rhtpa-operator` | RHTPA operator (`TrustedProfileAnalyzer`, `rhtpa.io/v1`), channel `stable-v3` | SBOM ingest, vulnerability analysis, backport lookup — the only RHTPA install path, required for Exploit Intelligence |
+| `components/rhtpa-operator` | RHTPA operator (`TrustedProfileAnalyzer`, `rhtpa.io/v1`), channel `stable-v3` | SBOM ingest, vulnerability analysis, backport lookup (the only RHTPA install path, required for Exploit Intelligence) |
 | `components/orchestrator` | this repo | Automation Orchestrator + the two remediation workflows |
 
 ## What the cluster already provides (and this chart does NOT install)
 
-* **OpenShift GitOps** — the deployer's root Application lands in
+* **OpenShift GitOps:** the deployer's root Application lands in
   `openshift-gitops`.
-* **Keycloak** — `components/keycloak-clients` provisions only the demo's
+* **Keycloak:** `components/keycloak-clients` provisions only the demo's
   clients into `keycloak.realm`; it never touches existing clients, users or
   identity-provider config. The OIDC issuer is derived as
   `https://sso.<domain>/realms/<realm>`; override `keycloak.issuerUrl` when
   the platform Keycloak is published elsewhere.
-* **ODF / NooBaa** — RHTPA's s3 mode and Quay's managed object storage both
+* **ODF / NooBaa:** RHTPA's s3 mode and Quay's managed object storage both
   raise `ObjectBucketClaim`s against `openshift-storage`.
-* **Vault** — see *Credentials* below.
-* **the AI API key** for `gpt-oss-120b-a5b` — deployer-injected
+* **Vault:** see *Credentials* below.
+* **the AI API key** for `gpt-oss-120b-a5b`: deployer-injected
   (`ai.apiKey`) or pre-loaded in Vault.
 
 ## Credentials: generated into Vault, pulled out by ESO
@@ -49,8 +49,8 @@ create secret`. Two components own the whole lifecycle:
 
 * **`vault-secrets`** (wave 1) authenticates to the cluster's Vault with the
   platform token (Secret `vault-token` in the Vault namespace) and generates
-  each credential at `secret/tssc-validated-pattern/<name>` only if absent —
-  re-running never rotates a credential a running workload depends on. The
+  each credential at `secret/tssc-validated-pattern/<name>` only if absent.
+  Re-running never rotates a credential a running workload depends on. The
   one upsert is the AI API key, which is externally supplied with an expiry.
 * **`external-secrets`** (wave 0) installs ESO from `redhat-operators`
   (`openshift-external-secrets-operator`) and creates the `vault-cluster`
@@ -62,7 +62,7 @@ create secret`. Two components own the whole lifecycle:
 
 The load-bearing one is `tpa-cli-client-secret`: the SAME Vault entry backs
 the Keycloak client (`keycloak-clients`), RHTPA (`oidc-tpa-cli`) and the
-pipelines (`tpa-secret`), so the three cannot drift — a mismatch would
+pipelines (`tpa-secret`), so the three cannot drift. A mismatch would
 surface only as RHTPA 401s. Two components substitute Vault values at
 runtime where a Helm render cannot reach: `orchestrator`'s postgres init
 SQL carries a `__DB_PASSWORD__` placeholder filled from the Secret, and
@@ -81,10 +81,10 @@ straight from `pipelines/` at the repo root. Four Applications:
 
 | Application | Source | Wave |
 |---|---|---|
-| `tekton-tasks` | `pipelines/tasks/` — 33 Tasks | 4 |
-| `tekton-config` | `pipelines/config/` — `ai-agent-config` + agent-skills | 4 |
-| `tekton-pipelines` | `pipelines/pipelines/` — 11 Pipelines | 5 |
-| `tekton-triggers` | `pipelines/triggers/` — issue-comment EventListener | 5 |
+| `tekton-tasks` | `pipelines/tasks/`: 33 Tasks | 4 |
+| `tekton-config` | `pipelines/config/`: `ai-agent-config` + agent-skills | 4 |
+| `tekton-pipelines` | `pipelines/pipelines/`: 11 Pipelines | 5 |
+| `tekton-triggers` | `pipelines/triggers/`: issue-comment EventListener | 5 |
 
 CI triggering is split in two. Push, merge-request and MR-comment events go
 through **Pipelines as Code**: the GitLab seeding job commits `.tekton/`
@@ -101,7 +101,7 @@ reference the cluster-installed Pipelines by `pipelineRef`, so the pipeline
 definitions stay under Argo's selfHeal while the triggering lives in the
 repository it watches.
 
-**`pipelineNamespace` is effectively fixed at `tssc-app-ci`** — RBAC under
+**`pipelineNamespace` is effectively fixed at `tssc-app-ci`**: RBAC under
 `pipelines/tasks/` hardcodes it, and a plain-YAML Application cannot
 template it. The bootstrap render fails with an explanation if you change
 it without those files.
@@ -110,7 +110,7 @@ it without those files.
 
 The reference cluster this reproduces is not built from this repository. Its
 platform comes from `redhat-ads-tech/ocp-app-platform-demo-helm` at tag
-`v1.4.2` — a Red Hat workshop environment that also ships Developer Hub,
+`v1.4.2`, a Red Hat workshop environment that also ships Developer Hub,
 Vault, DevSpaces, Quay and an orchestrator. The charts here are that
 upstream with everything the demo does not use removed, the per-cluster
 values collapsed onto a single `deployer.domain`, and the field-content
@@ -139,7 +139,7 @@ keycloak-clients (5) → artifactory (6/7) → gitlab (8) → quay + rhtas +
 rhtpa-prerequisites + orchestrator (10) → rhtpa-operator (15) → app
 environments (16). A wave does not start until the previous one is Healthy.
 
-The Tekton Applications usually fail their first sync or two — the
+The Tekton Applications usually fail their first sync or two because the
 operator's CRDs are still being installed when wave 4 is reached. That is
 what the 30-attempt retry and `SkipDryRunOnMissingResource` are for.
 
@@ -152,13 +152,13 @@ cluster ships ODF, so that is the only mode wired here.
 
 Quay wants a NooBaa bucket too, raised by its operator from the managed
 `objectstorage` component. Quay's Application also ships a pre-flight Job
-that raises the default BackingStore's memory from ODF's 256Mi to 1Gi —
-below ~400Mi the agent pod is rejected and no bucket is ever provisioned.
+that raises the default BackingStore's memory from ODF's 256Mi to 1Gi.
+Below ~400Mi the agent pod is rejected and no bucket is ever provisioned.
 See `components/quay/README.md`.
 
 The prerequisites chart still carries RHTPA's `filesystem` fallback
 (`storage.type: filesystem`) for clusters without ODF, but it mounts one RWO
-PVC into both the server and importer Deployments — it works for a
+PVC into both the server and importer Deployments. It works for a
 single-node-ish demo and is fragile anywhere else. S3 is the path to prefer.
 
 ## Timeouts
@@ -166,19 +166,19 @@ single-node-ish demo and is fragile anywhere else. S3 is the path to prefer.
 Two routes need HAProxy's `timeout server` raised from its 30 s default, for
 reasons documented where they are set:
 
-* **RHTPA** (`bootstrap/values.yaml`, `components.rhtpaOperator.routeTimeout`)
-  — `/purl/recommend` cannot complete inside 30 s at any batch size. RHTPA's
+* **RHTPA** (`bootstrap/values.yaml`, `components.rhtpaOperator.routeTimeout`):
+  `/purl/recommend` cannot complete inside 30 s at any batch size. RHTPA's
   Route is generated from an Ingress by the ingress-to-route controller and
   carries an `ownerReference`, so annotating the Route directly is reverted;
   the annotation goes on the Ingress through the chart's
   `ingress.additionalAnnotations`.
-* **GitLab** (`components/gitlab/templates/rt-gitlab.yaml`) — the seeding
+* **GitLab** (`components/gitlab/templates/rt-gitlab.yaml`): the seeding
   job's repository import is a server-side clone of a GitHub repository held
   open on the API connection, and the pipelines push remediation branches
   through the same Route. This Route is created directly, so the annotation
   sits on it.
 
-Artifactory has the same problem and solves it differently — the pipeline
+Artifactory has the same problem and solves it differently: the pipeline
 talks to its in-cluster Service and skips the router entirely.
 
 ## Things to know before you edit
@@ -194,7 +194,7 @@ talks to its in-cluster Service and skips the router entirely.
   sync with "field is immutable" and silently keep the old seeding. Replace
   is also how you re-seed: change the ConfigMap and sync. The corollary is
   that those playbooks re-run on every chart edit, so every API call in them
-  has to tolerate its own previous success — and the vault-secrets
+  has to tolerate its own previous success, and the vault-secrets
   generator must never rotate an existing credential.
 * **`quay-admin-token` is the only copy of a token that cannot be
   reissued.** Quay's `/api/v1/user/initialize` works exactly once, while
@@ -203,13 +203,13 @@ talks to its in-cluster Service and skips the router entirely.
   and will not prune it. Delete it on a live registry and the job can no
   longer authenticate.
 * **The Tekton Applications sync plain YAML from `pipelines/`**, so nothing
-  about them is templated — editing a Task or Pipeline there changes what
+  about them is templated. Editing a Task or Pipeline there changes what
   the cluster runs on the next reconcile, with no Helm values in between.
   The flip side is that `selfHeal` will revert an `oc edit task ...`, and
   anything that needs to vary per cluster (the hardcoded pipeline namespace,
   the stale RHTAS defaults on the pipelines) has to be fixed in the file.
 * **The RHTPA CRD accepts any spec shape** (`x-kubernetes-preserve-unknown-
-  fields`, no property schema), so a misspelt key is not rejected — it
+  fields`, no property schema), so a misspelt key is not rejected. It
   silently has no effect. And the chart's empty-object scaffolding
   (`migrateDatabase`, `createDatabase`) must not be tidied away: the
   templates `deepCopy` those keys and the render aborts if they are absent.

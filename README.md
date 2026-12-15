@@ -1,7 +1,7 @@
 # Trusted Software Supply Chain (TSSC)
 
 Finding a vulnerable dependency isn't the same as shipping a fix. Scanners
-produce long lists; the expensive part is what follows — tracing which
+produce long lists; the expensive part is what follows: tracing which
 dependency is actually responsible, finding a version that doesn't break
 anything, writing the test that was never there, and walking the change
 through review and promotion. Every step needs a person, so remediation
@@ -16,7 +16,7 @@ produces the evidence as a by-product.
 
 1. **Detect.** Every build produces an SBOM and uploads it to Red Hat Trusted
    Profile Analyzer, which continuously re-evaluates stored SBOMs as new
-   advisories land — so a component becomes "newly vulnerable" without anyone
+   advisories land, so a component becomes "newly vulnerable" without anyone
    rebuilding it.
 2. **Decide.** An AI agent reads the findings, identifies the dependency
    actually responsible, and proposes a specific version, preferring packages
@@ -79,7 +79,7 @@ flowchart LR
 ```
 
 Everything in the diagram is installed by the pattern. It needs no
-pre-provisioned git server, registry, identity provider or object storage —
+pre-provisioned git server, registry, identity provider or object storage,
 only an OpenShift cluster.
 
 ## Repository layout
@@ -108,7 +108,7 @@ neither installation path requires them.
   OpenShift and on a 3-worker hosted control plane; nothing else needs to be
   pre-installed.
 * A default StorageClass.
-* An API key for an OpenAI-compatible LLM endpoint — the one credential the
+* An API key for an OpenAI-compatible LLM endpoint, the one credential the
   pattern cannot generate for itself. You seed it after install, see below.
 
 ## Installing
@@ -142,7 +142,7 @@ done
 
 Seeding is a deliberate manual step: the key is the only credential the
 pattern does not generate for itself, and it never goes in Git. Run it any
-time once the Vault pod is up — during or after the install. The components
+time once the Vault pod is up (during or after the install). The components
 that need the key retry until it appears.
 
 ### Uninstalling
