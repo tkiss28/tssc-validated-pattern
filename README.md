@@ -124,12 +124,20 @@ cd tssc-validated-pattern
 Or create a `Pattern` custom resource pointing at this repository in the
 OpenShift console using the Validated Patterns Operator.
 
-Then seed the AI key. Run this from the local checkout, with `oc` logged in
-to the target cluster:
+Set `AI_API_KEY` in the local checkout's gitignored `.env`. From that checkout,
+you can run the following in a separate Bash terminal while the install runs.
+Export `KUBECONFIG` there to a file under `$HOME` for the target cluster.
 
-```sh
-export AI_API_KEY=...        # or put it in a gitignored .env
-make seed-ai-key
+The loop waits for the Vault pod, its token Secret, and the AI ExternalSecret
+before running the seed command:
+
+```bash
+until oc -n vault wait --for=condition=Ready pod/vault-0 --timeout=10s &>/dev/null &&
+  oc -n vault get secret vault-token &>/dev/null &&
+  oc -n tssc-app-ci get externalsecret ai-agent-secret &>/dev/null &&
+  ./pattern.sh make seed-ai-key; do
+  sleep 5
+done
 ```
 
 Seeding is a deliberate manual step: the key is the only credential the
