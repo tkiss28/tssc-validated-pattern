@@ -299,7 +299,10 @@ spec:
     # coordinate resolvable at all. See the caveat in the header of
     # file about the Containerfile's own inner `mvn package`,
     # which does NOT get these settings.
+    #
+    # Retried to tolerate a transient Artifactory failure.
     - name: package
+      retries: 2
       params:
         - name: SUBDIRECTORY
           value: $(params.subdirectory)
@@ -326,6 +329,7 @@ spec:
     # silently ignored by Tekton, which is how the "1d" expiry in
     # agentic-cve-analysis came to look effective without being so.
     - name: build-container
+      retries: 2
       params:
         - name: IMAGE
           value: $(params.output-image)
