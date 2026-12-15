@@ -84,15 +84,23 @@ only an OpenShift cluster.
 
 ## Repository layout
 
-```
-values-global.yaml      Validated Patterns root: pattern-wide settings
-variants/prod/          The clustergroup application set (one entry per component)
-components/             One Helm chart per component, sourced from this repo
-pipelines/              Tekton Tasks, Pipelines, triggers, agent config and images
-apps/                   The demo applications and their dev/qa/prod environments
-agent-skills/           SKILL.md playbooks the AI agent tasks load
-bootstrap/              Legacy RHDP field-sourced-content root (being retired)
-```
+- **Validated Patterns install:** [`values-global.yaml`](values-global.yaml)
+  selects the `prod` variant. [`variants/prod/values-prod.yaml`](variants/prod/values-prod.yaml)
+  lists what Argo CD deploys. This variant sets up all three demo environments;
+  it is not the demo app's `prod` environment.
+- **Platform charts:** [`components/`](components/) contains the local Helm
+  charts for services such as GitLab, Quay, and Vault.
+- **Shared workflows:** [`pipelines/`](pipelines/README.md) defines the Tekton
+  Tasks, Pipelines, triggers, and runtime configuration for both demos.
+  [`images/`](images/README.md) and [`agent-skills/`](agent-skills/README.md)
+  hold the worker image build files and the agent playbooks' authoring copies.
+- **Demo workloads:** [`apps/`](apps/README.md) contains the Lightwell Java
+  demo and the Spring Boot banking example.
+
+[`bootstrap/`](bootstrap/README.md) is the compatibility entry point for
+existing RHDP Field Sourced Content (FSC) installs.
+[`cluster/`](cluster/README.md) contains optional helpers from the older demo;
+neither installation path requires them.
 
 ## Requirements
 
@@ -131,7 +139,7 @@ that need the key retry until it appears.
 
 ### Legacy: RHDP Field Sourced Content
 
-> **Deprecated.** Use the Validated Pattern for new installs.
+> **For existing FSC deployments.** Use the Validated Pattern for new installs.
 > **Never install both paths on the same cluster:** they manage the same components.
 
 See the [RHDP order settings](bootstrap/README.md#install) for legacy installs.

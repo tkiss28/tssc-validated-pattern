@@ -5,8 +5,7 @@ The OLM **Subscription** for Red Hat OpenShift Pipelines
 
 This chart installs the *operator* only. The demo's own Tasks, Pipelines and
 Triggers are plain YAML at the repo root under `pipelines/`, synced by four
-separate Applications — see *The Tekton layer* in
-`bootstrap/README.md`.
+separate Applications — see [`pipelines/README.md`](../../pipelines/README.md).
 
 ## Why it is wave 0
 

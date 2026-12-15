@@ -1,5 +1,9 @@
 # TSSC validated pattern — the bootstrap chart
 
+> The **RHDP Field Sourced Content (FSC)** install path, kept for existing
+> deployments. New installs use the
+> [Validated Pattern](../README.md#as-a-validated-pattern).
+
 Everything the demo needs, other than the pipelines themselves, installed by
 Argo CD from one root chart. This repository follows the
 [field-sourced-content-template](https://github.com/rhpds/field-sourced-content-template)
