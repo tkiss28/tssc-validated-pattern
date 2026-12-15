@@ -12,3 +12,5 @@ Operational jobs that run after the platform is up:
 
 The Lightwell data files live in `files/data/` (Helm can only package files
 inside the chart directory — this is the canonical location, not a copy).
+See the [Lightwell Java OSV feed](https://packages.redhat.com/api/pulp-content/public-lightwell-demo/osv/java/remediated/)
+for upstream advisory data.

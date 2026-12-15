@@ -19,7 +19,7 @@ issues_url: https://github.com/project-lightpath/tssc-validated-pattern/issues
 docs_url: https://github.com/project-lightpath/tssc-validated-pattern#readme
 ci_url: https://github.com/project-lightpath/tssc-validated-pattern/actions
 tier: sandbox
-owners: tkiss28
+owners: lzspangler, tkiss28
 org: project-lightpath
 requirements:
   hub:

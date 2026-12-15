@@ -117,8 +117,12 @@ at the top of each chart's `values.yaml`.
 
 ## Install
 
-The RHDP deployer does it — see **[`RUNBOOK.md`](../RUNBOOK.md)**. To render
-by hand (for inspection or a non-RHDP cluster with the same prerequisites):
+For the legacy RHDP path, order
+[Field Sourced Content - OpenShift (Dedicated Clusters)](https://catalog.demo.redhat.com/catalog/babylon-catalog-prod?item=babylon-catalog-prod/published.ocp-field-asset.prod)
+with a Multinode cluster, 4 workers at 32 GiB and 16 CPUs each, GitOps path
+`bootstrap`, and **Enable LiteMaaS/MaaS API Keys** selected.
+
+To render by hand (for inspection or a non-RHDP cluster with the same prerequisites):
 
 ```sh
 helm template tssc bootstrap --set deployer.domain=apps.<cluster-domain> \

@@ -1,113 +1,167 @@
-# TSSC Validated Pattern
+# Trusted Software Supply Chain (TSSC)
 
-Automated remediation of application CVEs, as an RHDP field-sourced-content
-deployment: analysis of a containerized Java project finds vulnerable CVEs
-and recommends a fix; issue-tracker work items are opened automatically; CVEs
-are remediated by an AI agent; regression tests are generated; images are
-promoted through gitops to dev, qa and production.
+Finding a vulnerable dependency isn't the same as shipping a fix. Scanners
+produce long lists; the expensive part is what follows — tracing which
+dependency is actually responsible, finding a version that doesn't break
+anything, writing the test that was never there, and walking the change
+through review and promotion. Every step needs a person, so remediation
+scales with the engineers you can spare rather than with the number of
+findings, and the evidence auditors ask for gets reassembled by hand after
+the fact.
 
-Patched CVE packages are sourced from Red Hat Lightwell
-(https://www.redhat.com/en/lightwell) and upstream (Maven Central):
+This Validated Pattern turns a finding into a tested, signed update, and
+produces the evidence as a by-product.
 
-| Repository | URL |
-| --- | --- |
-| Java Validated | https://packages.redhat.com/lightwell/public-lightwell-demo/java/validated/ |
-| Java Remediated | https://packages.redhat.com/lightwell/public-lightwell-demo/java/remediated/ |
-| Java OSV Advisories | https://packages.redhat.com/api/pulp-content/public-lightwell-demo/osv/java/remediated/ |
+## How the pattern solves it
 
-## Layout (field-sourced content format)
+1. **Detect.** Every build produces an SBOM and uploads it to Red Hat Trusted
+   Profile Analyzer, which continuously re-evaluates stored SBOMs as new
+   advisories land — so a component becomes "newly vulnerable" without anyone
+   rebuilding it.
+2. **Decide.** An AI agent reads the findings, identifies the dependency
+   actually responsible, and proposes a specific version, preferring packages
+   from [Red Hat Lightwell](https://www.redhat.com/en/lightwell) over
+   unvetted upstream releases.
+3. **Remediate.** The agent applies the bump on a branch, generates unit,
+   integration and functional tests for the affected code, and opens a merge
+   request with its reasoning attached.
+4. **Prove.** The rebuilt image is signed and recorded in a transparency log
+   via Red Hat Trusted Artifact Signer, re-scanned, and its new SBOM uploaded.
+5. **Promote.** A reviewer approves the GitOps merge request that moves the
+   image through dev, qa and prod. Git records the decision.
 
-This repository follows the [field-sourced-content-template](https://github.com/rhpds/field-sourced-content-template)
-layout — the same structure as [sabre1041/x2a-fsc](https://github.com/sabre1041/x2a-fsc):
+See the [Maven repositories](components/artifactory/README.md) and
+[advisory data](components/ops/README.md) for package and advisory sources.
 
-```
-bootstrap/     Helm chart rendering one Argo CD Application per component
-               (the RHDP deployer points Argo at path `bootstrap`)
-components/    One Helm chart per component, sourced from this same repo
-pipelines/     The Tekton layer: Tasks, Pipelines, the AI/agent-skills
-               config, container images and the Lightwell seed data
-agent-skills/  SKILL.md playbooks the AI agent tasks load
-RUNBOOK.md     What the deployer must provide, and how to verify the result
-```
+## Architecture
 
-## What the target cluster already provides
+```mermaid
+flowchart LR
+  subgraph SRC["Source and CI"]
+    GL["GitLab<br/>(in-cluster)"]
+    TK["OpenShift Pipelines<br/>Tekton + Pipelines as Code"]
+  end
 
-The install assumes the cluster ships, and installs none of:
+  subgraph SC["Supply-chain services"]
+    QY["Quay<br/>registry"]
+    TAS["RHTAS<br/>signing, transparency log"]
+    TPA["RHTPA<br/>SBOM store, CVE analysis"]
+    AF["Artifactory<br/>Maven proxy"]
+  end
 
-* **OpenShift GitOps** (Argo CD in `openshift-gitops`)
-* **Keycloak** — the `keycloak-clients` component provisions only the
-  tpa-* roles/scopes/clients into it
-* **ODF object storage** — NooBaa backs Quay and RHTPA's s3 mode
-* **Vault** — or set `vault.deploy: true` (the default) to have the install
-  bring its own single-node Vault; either way every credential is *generated
-  into* Vault at install time
-  (`vault-secrets` component) and pulled back out by External Secrets
-  Operator (`external-secrets` component); nothing is hand-created and no
-  credential is a Helm value
-* **an AI API key** for the `gpt-oss-120b-a5b` model (RHDP order form /
-  deployer-injected, or pre-loaded in Vault)
+  AG["AI agent<br/>fix recommendation,<br/>test generation"]
 
+  subgraph CD["GitOps delivery"]
+    ARGO["Argo CD"]
+    ENV["dev → qa → prod"]
+  end
 
-## Provisioning via Red Hat Demo Platform Field Source Content
+  subgraph PLAT["Platform services"]
+    VA["Vault + External Secrets"]
+    KC["Keycloak / RHBK"]
+    ODF["ODF NooBaa (S3)"]
+  end
 
-1. Order the **Field Sourced Content - OpenShift (Dedicated Clusters)** CI from [Red Hat Demo Platform](https://catalog.demo.redhat.com/catalog/babylon-catalog-prod?item=babylon-catalog-prod/published.ocp-field-asset.prod&utm_source=webapp&utm_medium=share-link).
-2. Select the following options:
-* Cloud Provider: CNV
-* Cluster Size: Multinode
-* OpenShift Worker Count: 4
-* OpenShift Worker memory: 32Gi
-* OpenShift Worker CPU: 16
-* Existing GitOps Repo
-  * GitOps Repo: https://github.com/project-lightpath/tssc-validated-pattern (or a fork)
-  * GitOps Revision: main
-  * GitOps Path: bootstrap
-* Select "Enable LiteMaaS/MaaS API Keys (for AI/LLM demos)" (under "AI/LLM Configuration")
-  * Model: gpt-oss-120b-a5b
-  * Expiry: 30d
-
-
-## Quick Start  
-
-1. Confirm demo installation is finished/complete by checking the ArgoCD applications:  
-
-```
-$ oc get application -A
-NAMESPACE          NAME                       SYNC STATUS   HEALTH STATUS
-openshift-gitops   artifactory                Synced        Healthy
-openshift-gitops   artifactory-chart          Synced        Healthy
-openshift-gitops   external-secrets           Synced        Healthy
-openshift-gitops   field-content              Synced        Healthy
-openshift-gitops   gitlab                     Synced        Healthy
-openshift-gitops   keycloak-clients           Synced        Healthy
-openshift-gitops   lightwell-java-demo-dev    Synced        Healthy
-openshift-gitops   lightwell-java-demo-prod   Synced        Healthy
-openshift-gitops   lightwell-java-demo-qa     Synced        Healthy
-openshift-gitops   ops                        Synced        Healthy
-openshift-gitops   orchestrator               Synced        Healthy
-openshift-gitops   pipelines                  Synced        Healthy
-openshift-gitops   quay                       Synced        Healthy
-openshift-gitops   rhtas                      Synced        Healthy
-openshift-gitops   rhtpa-operator             Synced        Healthy
-openshift-gitops   rhtpa-prerequisites        Synced        Healthy
-openshift-gitops   spring-boot-example-dev    Synced        Healthy
-openshift-gitops   spring-boot-example-prod   Synced        Healthy
-openshift-gitops   spring-boot-example-qa     Synced        Healthy
-openshift-gitops   tekton-config              Synced        Healthy
-openshift-gitops   tekton-pipelines           Synced        Healthy
-openshift-gitops   tekton-tasks               Synced        Healthy
-openshift-gitops   tekton-triggers            Synced        Healthy
-openshift-gitops   vault                      Synced        Healthy
-openshift-gitops   vault-secrets              Synced        Healthy
+  GL -->|push, merge request| TK
+  TK -->|build, sign, push| QY
+  TK --> TAS
+  TK -->|SBOM| TPA
+  TPA -->|findings| AG
+  AG -->|issue + remediation MR| GL
+  TK -->|image bump MR| GL
+  GL -->|human-gated merge| ARGO
+  ARGO --> ENV
+  AF -.->|dependencies| TK
+  VA -.->|credentials| TK
+  KC -.->|OIDC| TPA
+  ODF -.->|object storage| QY
+  ODF -.-> TPA
 ```
 
+Everything in the diagram is installed by the pattern. It needs no
+pre-provisioned git server, registry, identity provider or object storage —
+only an OpenShift cluster.
 
-2. To manually run the agentic-cve-analysis pipeline for both example applications (spring-boot-example-application and lightwell-java-demo-app). This can be done at any point to reset the demo with fresh issues (old issues must be closed before new ones will be created for the same app/CVE):
+## Repository layout
 
 ```
+values-global.yaml      Validated Patterns root: pattern-wide settings
+variants/prod/          The clustergroup application set (one entry per component)
+components/             One Helm chart per component, sourced from this repo
+pipelines/              Tekton Tasks, Pipelines, triggers, agent config and images
+apps/                   The demo applications and their dev/qa/prod environments
+agent-skills/           SKILL.md playbooks the AI agent tasks load
+bootstrap/              Legacy RHDP field-sourced-content root (being retired)
+```
 
-export CLUSTER_DOMAIN=<cluster domain>
+## Requirements
 
-cat > /tmp/ws.yaml <<'EOF'
+* An OpenShift cluster you have `cluster-admin` on. Validated on single-node
+  OpenShift and on a 3-worker hosted control plane; nothing else needs to be
+  pre-installed.
+* A default StorageClass.
+* An API key for an OpenAI-compatible LLM endpoint — the one credential the
+  pattern cannot generate for itself. You seed it after install, see below.
+
+## Installing
+
+### As a Validated Pattern
+
+```sh
+git clone https://github.com/project-lightpath/tssc-validated-pattern
+cd tssc-validated-pattern
+./pattern.sh make install
+```
+
+Or create a `Pattern` custom resource pointing at this repository in the
+OpenShift console using the Validated Patterns Operator.
+
+Then seed the AI key. Run this from the local checkout, with `oc` logged in
+to the target cluster:
+
+```sh
+export AI_API_KEY=...        # or put it in a gitignored .env
+make seed-ai-key
+```
+
+Seeding is a deliberate manual step: the key is the only credential the
+pattern does not generate for itself, and it never goes in Git. Run it any
+time once the Vault pod is up — during or after the install. The components
+that need the key retry until it appears.
+
+### Legacy: RHDP Field Sourced Content
+
+> **Deprecated.** Use the Validated Pattern for new installs.
+> **Never install both paths on the same cluster:** they manage the same components.
+
+See the [RHDP order settings](bootstrap/README.md#install) for legacy installs.
+
+## Quick Start
+
+### Verify the install
+
+```sh
+oc get applications -A
+```
+
+For the pattern's applications in `vp-gitops`, look for `Synced` (the live
+resources match Git) and `Healthy` (the resources are ready).
+
+### Rerun CVE analysis
+
+To reset the demo, close existing issues for the same app and CVE before
+starting a new run. The example uses Spring Boot. For Lightwell, change
+`APP` to `lightwell-java-demo-app`, `RUN_PREFIX` to `cve-analysis-lightwell-`,
+and `SCM_SECRET` to `scm-auth-lightwell-secret`.
+
+```sh
+CLUSTER_DOMAIN=cluster.example.com  # Replace with your cluster domain, without apps.
+APP=spring-boot-example-application
+RUN_PREFIX=cve-analysis-spring-boot-
+SCM_SECRET=scm-auth-secret
+
+WORKSPACE_TEMPLATE=$(mktemp)
+cat > "$WORKSPACE_TEMPLATE" <<'EOF'
 spec:
   accessModes: [ReadWriteOnce]
   resources:
@@ -117,38 +171,28 @@ EOF
 
 tkn pipeline start agentic-cve-analysis -n tssc-app-ci \
   --use-param-defaults \
-  --prefix-name cve-analysis-spring-boot- \
+  --prefix-name "$RUN_PREFIX" \
   --pipeline-timeout 3h \
-  -p component-name=spring-boot-example-application \
-  -p git-url=https://gitlab-gitlab.apps.$CLUSTER_DOMAIN/development/spring-boot-example-application.git \
+  -p "component-name=$APP" \
+  -p "git-url=https://gitlab-gitlab.apps.$CLUSTER_DOMAIN/development/$APP.git" \
   -p revision=main \
-  -p output-image=quay.apps.$CLUSTER_DOMAIN/tssc/spring-boot-example-application:analysis \
-  -p git-host=gitlab-gitlab.apps.$CLUSTER_DOMAIN \
+  -p "output-image=quay.apps.$CLUSTER_DOMAIN/tssc/$APP:analysis" \
+  -p "git-host=gitlab-gitlab.apps.$CLUSTER_DOMAIN" \
   -p scm-provider=gitlab \
-  -p scm-secret-name=scm-auth-secret \
-  -w name=workspace,volumeClaimTemplateFile=/tmp/ws.yaml \
+  -p "scm-secret-name=$SCM_SECRET" \
+  -w "name=workspace,volumeClaimTemplateFile=$WORKSPACE_TEMPLATE" \
   -w name=maven-settings,secret=maven-settings \
-  -w name=git-auth,secret=scm-auth-secret
-
-tkn pipeline start agentic-cve-analysis -n tssc-app-ci \
-  --use-param-defaults \
-  --prefix-name cve-analysis-lightwell- \
-  --pipeline-timeout 3h \
-  -p component-name=lightwell-java-demo-app \
-  -p git-url=https://gitlab-gitlab.apps.$CLUSTER_DOMAIN/development/lightwell-java-demo-app.git \
-  -p revision=main \
-  -p output-image=quay.apps.$CLUSTER_DOMAIN/tssc/lightwell-java-demo-app:analysis \
-  -p git-host=gitlab-gitlab.apps.$CLUSTER_DOMAIN \
-  -p scm-provider=gitlab \
-  -p scm-secret-name=scm-auth-lightwell-secret \
-  -w name=workspace,volumeClaimTemplateFile=/tmp/ws.yaml \
-  -w name=maven-settings,secret=maven-settings \
-  -w name=git-auth,secret=scm-auth-lightwell-secret
+  -w "name=git-auth,secret=$SCM_SECRET"
+rm -- "$WORKSPACE_TEMPLATE"
 ```
 
-2. Retrieve credentials for the demo components. All credentials are generated during the demo install. Most are stored in Vault and propogated to target namespaces via the External Secrets Operator. Exceptions are Ansible Orchestator, where the operator generates and manages the credential; and RHTPA, where access is handled by Keycloak.
+### Sign in to the demo services
 
-```
+Most demo passwords come from Vault via External Secrets. The Automation
+Orchestrator operator generates its own admin password, and RHTPA uses the
+Keycloak demo user.
+
+```sh
 # GitLab root user
 oc get secret tssc-gitlab-root-password -n gitlab -o jsonpath='{.data.password}' | base64 -d; echo
 
@@ -162,15 +206,11 @@ oc get secret artifactory-admin -n artifactory -o jsonpath='{.data.password}' | 
 
 # RHTPA console (the "demo" Keycloak user)
 oc get secret tssc-rhtpa-ui-password -n keycloak -o jsonpath='{.data.password}' | base64 -d; echo
-
-# Vault root token (paste into the Vault UI's token method)
-oc get secret vault-token -n vault -o jsonpath='{.data.token}' | base64 -d; echo
 ```
 
-3. Access UI components:  
+Find the UI routes:
 
-Retrieve routes and use above credentials to login:  
-```
+```sh
 # GitLab
 oc -n gitlab get route
 
@@ -184,16 +224,13 @@ oc -n artifactory get route
 oc -n trusted-profile-analyzer get route
 ```
 
-Optional: To login to the Vault UI (intentionally not exposed through a route):  
+To open the optional Vault UI, run `oc -n vault port-forward svc/vault 8200:8200`,
+then visit <http://localhost:8200> and sign in using the token method:
 
-```
-# Terminal 1: forward the Vault service to your laptop
-oc -n vault port-forward svc/vault 8200:8200
-
-# Terminal 2 (or a browser): open the UI
-open http://localhost:8200
-
-# Token 
+```sh
 oc -n vault get secret vault-token -o jsonpath='{.data.token}' | base64 -d
 ```
 
+## Support
+
+See [SUPPORT.md](SUPPORT.md) for reporting and response targets.
