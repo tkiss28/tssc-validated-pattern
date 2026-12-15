@@ -1,3 +1,5 @@
+# Verbatim copy from validatedpatterns/common -- do not edit locally; re-sync
+# from upstream instead.
 MAKEFLAGS += --no-print-directory
 ANSIBLE_STDOUT_CALLBACK ?= rhvp.cluster_utils.readable
 ANSIBLE_RUN ?= ANSIBLE_STDOUT_CALLBACK=$(ANSIBLE_STDOUT_CALLBACK) ansible-playbook $(EXTRA_PLAYBOOK_OPTS)

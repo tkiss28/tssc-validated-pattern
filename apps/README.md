@@ -33,12 +33,7 @@ To add a new example application:
      # ... rewriteImageRepository, accessToken as needed
    ```
 
-4. For the **Validated Patterns install**, add an `apps` entry in
+4. Add an `apps` entry in
    [`components/app-environments/values.yaml`](../components/app-environments/values.yaml)
-   with the GitOps project, chart path, and environment values files.
-
-For [FSC](../bootstrap/README.md), environments come from
-`components.appEnvironments` in [`bootstrap/values.yaml`](../bootstrap/values.yaml)
-plus a new block in
-[`bootstrap/templates/app-environments.yaml`](../bootstrap/templates/app-environments.yaml),
-which hardcodes the existing two demos.
+   with the GitOps project, chart path, and environment values files. Both
+   install doors render their environment Applications from this one list.

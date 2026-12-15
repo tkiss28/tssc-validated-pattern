@@ -8,6 +8,17 @@ permissions:
   contents: read
 
 jobs:
+  chart-tests:
+    name: Run the component charts' tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v7
+
+      - name: Run chart tests
+        run: make chart-test
+
   integration:
     name: Bootstrap Kind and run integration tests
     runs-on: ubuntu-latest

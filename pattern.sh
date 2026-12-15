@@ -1,4 +1,6 @@
 #!/bin/bash
+# Verbatim copy from validatedpatterns/common -- do not edit locally; re-sync
+# from upstream instead.
 set -euo pipefail
 
 function is_available {

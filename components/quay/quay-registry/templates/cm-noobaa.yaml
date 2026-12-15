@@ -33,6 +33,10 @@ data:
           retries: 120
           delay: 10
 
+        # ODF creates the default BackingStore asking for 256Mi, but the agent
+        # pod needs at least 400Mi, so it lands in Rejected and stays there.
+        # Wait for the object to exist, patch it, then wait for Ready -- doing
+        # the Ready wait first deadlocks against the patch that would fix it.
         - name: Wait for the default BackingStore to exist
           kubernetes.core.k8s_info:
             api_version: noobaa.io/v1alpha1
@@ -45,7 +49,6 @@ data:
           retries: 60
           delay: 10
 
-        # A PV pool can be Rejected until its agent has enough memory.
         - name: Increase BackingStore agent pod resources
           when: r_backingstore.resources[0].spec.type == 'pv-pool'
           kubernetes.core.k8s:

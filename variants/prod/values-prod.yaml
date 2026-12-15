@@ -21,9 +21,9 @@ keycloak:
   namespace: keycloak
   adminSecretName: keycloak-initial-admin
 odf:
-  # O-1: standalone MCG (NooBaa S3 only, no Ceph) — S3 is the demo's only
-  # ODF consumption (quay + trustify ObjectBucketClaims); every block PVC
-  # rides the cluster default StorageClass.
+  # Standalone MCG (NooBaa S3 only, no Ceph): S3 is the demo's only ODF
+  # consumption (quay + trustify ObjectBucketClaims); every block PVC rides
+  # the cluster default StorageClass.
   mcgStandalone: true
   # '' lets the ODF operator pick the NooBaa DB volume's class (the cluster
   # default, e.g. lvms-vg1 on SNO). Pin per-cluster when that is wrong.
@@ -51,30 +51,23 @@ x-sync-policy: &tssc-sync-policy
 clusterGroup:
   name: prod
   targetCluster: in-cluster
-  # Namespace + OperatorGroup (targeting [keycloak], so the rhbk CSV is
-  # namespaced, not AllNamespaces) and the OLM subscription behind the
-  # keycloak app's Keycloak CR. The OG is created by the framework as
-  # keycloak-operator-group for every clusterGroup.namespaces entry.
+  # Each entry gets a framework OperatorGroup scoped to itself, so the
+  # subscriptions below resolve namespaced rather than AllNamespaces.
+  # shortcut: a second OperatorGroup in one of these namespaces throws
+  # MultipleOperatorGroupsFound -- on clusters with a manual ODF install,
+  # remove that OperatorGroup before the first pattern install.
   namespaces:
   - keycloak
-  # ODF home: the framework's OperatorGroup (openshift-storage-operator-group,
-  # targeting [openshift-storage]) is what lets the odf-operator Subscription
-  # resolve namespaced — the SNO-proven mode. shortcut: a second OG in this
-  # namespace throws MultipleOperatorGroupsFound — on clusters with a manual
-  # ODF install, remove that OperatorGroup before the first pattern install.
   - openshift-storage
   subscriptions:
     rhbk:
       name: rhbk-operator
       namespace: keycloak
       channel: stable-v26.6
-      # Keep this Subscription alive through app deletion/uninstall so its
-      # CSV is never orphaned (an unreferenced CSV blocks reinstall).
       annotations:
         argocd.argoproj.io/sync-options: "Prune=false,Delete=false"
-    # ODF operator behind the odf app below (O-1). Channel left unset: OLM
-    # uses the catalog default, which tracks the cluster's ODF window
-    # (stable-4.21 on the 4.21 catalog), as devsecops wires it.
+    # Channel left unset: OLM uses the catalog default, which tracks the
+    # cluster's ODF window (stable-4.21 on the 4.21 catalog).
     odf-operator:
       name: odf-operator
       namespace: openshift-storage
@@ -240,10 +233,9 @@ clusterGroup:
       annotations:
         argocd.argoproj.io/sync-wave: "4"
       namespace: openshift-storage
-      # O-1: the pinned ODF chart fork (one commit over upstream v0.3.5) that
-      # adds odf.mcgStandalone; a git-source app, so no chartVersion. Switch
-      # to the published chart + chartVersion once a release includes
-      # standalone MCG (upstream PR pending).
+      # Fork of the ODF chart (one commit over upstream v0.3.5) adding
+      # odf.mcgStandalone; points here until the upstream PR merges, then
+      # switch back to the published chart + chartVersion.
       repoURL: https://github.com/tkiss28/openshift-data-foundations-chart
       targetRevision: 0a2d14a0b862ffad75396268648ac096316e30bf
       path: .
@@ -320,6 +312,11 @@ clusterGroup:
         value: '{{ .Values.vault.secretStoreName }}'
       - name: pipelineNamespace
         value: '{{ .Values.pipelineNamespace }}'
+    # The clustergroup chart has no helm.releaseName passthrough, so the Helm
+    # release name is the app name, artifactory-chart, and the JFrog chart
+    # names its StatefulSet, postgres ServiceAccount and DB-password Secret
+    # after it. The three overrides below pin those back to the names the
+    # shared artifactory component creates. Upstream PR candidate.
     artifactory-chart:
       name: artifactory-chart
       annotations:
@@ -331,11 +328,6 @@ clusterGroup:
       ignoreDifferences:
       - group: apps
         kind: StatefulSet
-        # The clustergroup chart has no helm.releaseName passthrough, so
-        # Argo's release name defaults to the Application name and the JFrog
-        # chart renames its StatefulSet accordingly. The checksum annotation
-        # key itself is release-name-independent (verified by rendering
-        # artifactory-oss under both release names). Upstream PR candidate.
         name: artifactory-chart
         jsonPointers:
         - /spec/template/metadata/annotations/checksum~1artifactory-unified-secret
@@ -361,19 +353,12 @@ clusterGroup:
         value: artifactory
       - name: artifactory.postgresql.auth.existingSecret
         value: artifactory-postgresql
-      # The clustergroup chart passes no helm releaseName, so the release (and
-      # bitnami postgres's default SA) derives from the app name:
-      # artifactory-chart-postgresql. The shared artifactory-scc grant
-      # (components/artifactory/templates/scc.yaml) covers artifactory-postgresql
-      # — pin the SA to that name so the postgres pod passes the SCC.
+      # artifactory-postgresql is the SA the shared artifactory-scc grant
+      # (components/artifactory/templates/scc.yaml) covers.
       - name: artifactory.postgresql.serviceAccount.create
         value: 'true'
       - name: artifactory.postgresql.serviceAccount.name
         value: artifactory-postgresql
-      # Same F1 release-name family: with no releaseName passthrough the chart
-      # derives the DB-password secret name from the release
-      # (artifactory-chart-postgresql), but the shared component creates
-      # artifactory-postgresql. Pin the client-side secret reference.
       - name: artifactory.database.secrets.password.name
         value: artifactory-postgresql
       - name: artifactory.database.secrets.password.key

@@ -48,10 +48,9 @@ spec:
         name: orchestrator-postgres-temporal
       host: {{ printf "postgres-backend.%s.svc.cluster.local" $ns | quote }}
       sslMode: disable
-    # Required since operator build 2026.8.1796940708 (the CRD marks the
-    # field optional only for CRD-upgrade safety; the operator demands the
-    # secret either way, by <crName>-execution-plane-database name when this
-    # field is absent).
+    # The CRD marks this optional only for upgrade safety: the operator
+    # demands the secret either way, by <crName>-execution-plane-database
+    # name when the field is absent.
     executionPlaneDatabase:
       secretRef:
         name: {{ printf "%s-execution-plane-database" .Values.crName }}

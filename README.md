@@ -137,6 +137,15 @@ pattern does not generate for itself, and it never goes in Git. Run it any
 time once the Vault pod is up — during or after the install. The components
 that need the key retry until it appears.
 
+### Uninstalling
+
+Every operator `Subscription` the pattern creates carries
+`argocd.argoproj.io/sync-options: Prune=false,Delete=false`. Argo therefore
+leaves them behind when the pattern is deleted, which is deliberate: a
+deleted Subscription orphans its ClusterServiceVersion, and an orphaned CSV
+blocks the next install. Remove the Subscriptions and their CSVs by hand if
+you really want the operators gone.
+
 ### Legacy: RHDP Field Sourced Content
 
 > **For existing FSC deployments.** Use the Validated Pattern for new installs.

@@ -1,71 +1,33 @@
 {{- if .Values.components.appEnvironments.enabled }}
-{{- $ae := .Values.components.appEnvironments }}
 {{- if not .Values.components.gitlab.enabled }}
 {{- fail "components.appEnvironments track the gitops repository the gitlab component's seeding job imports; enable components.gitlab or disable components.appEnvironments" }}
 {{- end }}
-{{- $gitlabHost := printf "gitlab-%s.%s" .Values.components.gitlab.namespace .Values.deployer.domain }}
-{{- range $env := $ae.environments }}
 # -----------------------------------------------------------------------------
-# The {{ $env.name }} environment of the example application. Tracks the
-# gitops repository the GitLab seeding job imports; a promotion merged there
-# (an MR bumping image.tag in {{ $env.valuesFile }}) rolls this deployment.
-#
-# Wave 16, after everything else, on purpose: the Application's health
-# includes the Deployment pulling its image, and on a fresh cluster the
-# imported values file's initial tag does not exist in Quay until the first
-# ci-build-publish run promotes a real one. Expect ImagePullBackOff here
-# until promotions land -- that is the demo working as designed. The
-# install-time smoke (the seeding job's demo-smoke PipelineRun, see
-# pipelines/pipelines/demo-smoke.yaml) lands those first promotions for
-# every environment, so the board goes green shortly after install.
+# The demo applications' dev/qa/prod environments. The app list itself lives
+# in the component chart (components/app-environments/values.yaml), shared
+# with the Validated Patterns door.
 # -----------------------------------------------------------------------------
 ---
 apiVersion: argoproj.io/v1alpha1
 kind: Application
-{{ include "bootstrap.metadata" (dict "name" (printf "spring-boot-example-%s" $env.name) "namespace" $.Values.argocd.namespace "syncWave" $ae.syncWave "root" $) }}
+{{ include "bootstrap.metadata" (dict "name" "app-environments" "namespace" .Values.argocd.namespace "syncWave" .Values.components.appEnvironments.syncWave "root" .) }}
 spec:
-  project: {{ $.Values.argocd.project }}
+  project: {{ .Values.argocd.project }}
   source:
-    repoURL: https://{{ $gitlabHost }}/{{ $ae.gitGroup }}/{{ $ae.gitopsRepo }}.git
-    targetRevision: {{ $ae.revision }}
-    path: {{ $ae.chartPath }}
+    repoURL: {{ .Values.gitops.repoURL }}
+    targetRevision: {{ .Values.gitops.revision }}
+    path: {{ .Values.gitops.componentsPath }}/app-environments
     helm:
-      valueFiles:
-        - values.yaml
-        - {{ $env.valuesFile }}
+      valuesObject:
+        domain: {{ .Values.deployer.domain | quote }}
+        gitlabNamespace: {{ .Values.components.gitlab.namespace | quote }}
+        argocdNamespace: {{ .Values.argocd.namespace | quote }}
+        argocdProject: {{ .Values.argocd.project | quote }}
+        syncWave: {{ .Values.components.appEnvironments.syncWave | quote }}
+        extraLabels:
+          {{- include "bootstrap.labels" . | nindent 10 }}
   destination:
     server: https://kubernetes.default.svc
-    namespace: {{ $env.namespace }}
-  {{- include "bootstrap.syncPolicy" $ | nindent 2 }}
-{{- end }}
-{{- end }}
-
-{{- if .Values.components.appEnvironments.lightwellEnvironments.enabled }}
-{{- $lw := .Values.components.appEnvironments.lightwellEnvironments }}
-{{- $gitlabHost := printf "gitlab-%s.%s" .Values.components.gitlab.namespace .Values.deployer.domain }}
-{{- range $env := $lw.environments }}
-# -----------------------------------------------------------------------------
-# The {{ $env.name }} environment of the Lightwell Java demo application.
-# Same pattern as spring-boot-example: tracks the lightwell-java-demo-app-gitops
-# repository the GitLab seeding job creates from apps/lightwell-java-demo/gitops.
-# -----------------------------------------------------------------------------
----
-apiVersion: argoproj.io/v1alpha1
-kind: Application
-{{ include "bootstrap.metadata" (dict "name" (printf "lightwell-java-demo-%s" $env.name) "namespace" $.Values.argocd.namespace "syncWave" $.Values.components.appEnvironments.syncWave "root" $) }}
-spec:
-  project: {{ $.Values.argocd.project }}
-  source:
-    repoURL: https://{{ $gitlabHost }}/{{ $lw.gitGroup }}/{{ $lw.gitopsRepo }}.git
-    targetRevision: {{ $lw.revision }}
-    path: {{ $lw.chartPath }}
-    helm:
-      valueFiles:
-        - values.yaml
-        - {{ $env.valuesFile }}
-  destination:
-    server: https://kubernetes.default.svc
-    namespace: {{ $env.namespace }}
-  {{- include "bootstrap.syncPolicy" $ | nindent 2 }}
-{{- end }}
+    namespace: {{ .Values.argocd.namespace }}
+  {{- include "bootstrap.syncPolicy" . | nindent 2 }}
 {{- end }}

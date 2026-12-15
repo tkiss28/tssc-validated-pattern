@@ -46,10 +46,7 @@ data:
   init.sql: |
     CREATE USER orchestrator WITH PASSWORD '__DB_PASSWORD__';
     CREATE USER temporal WITH PASSWORD '__DB_PASSWORD__';
-    -- Third leg the operator requires since build 2026.8.1796940708: a
-    -- dedicated execution-plane database (CSV: "PostgreSQL database with
-    -- separate databases for backend, Temporal, and Execution Plane").
-    -- shortcut: '#' comments are invalid SQL and swallow the next statement, breaking init
+    -- The operator needs a third, dedicated execution-plane database.
     CREATE USER execution_plane WITH PASSWORD '__DB_PASSWORD__';
 
     CREATE DATABASE orchestrator OWNER orchestrator;

@@ -192,7 +192,7 @@ STORAGE_MODE="${SSC_STORAGE_MODE:-odf}"
 [[ "$MIN_WORKERS" =~ ^[0-9]+$ ]] || fail 'SSC_MIN_READY_WORKERS must be a nonnegative integer'
 case "$STORAGE_MODE" in
   odf|install-odf|mcg-standalone|filesystem) ;;
-  *) fail 'SSC_STORAGE_MODE must be odf, install-odf, or filesystem' ;;
+  *) fail 'SSC_STORAGE_MODE must be odf, install-odf, mcg-standalone, or filesystem' ;;
 esac
 command -v oc >/dev/null || fail 'oc is required'
 command -v jq >/dev/null || fail 'jq is required'

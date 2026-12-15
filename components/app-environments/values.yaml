@@ -1,21 +1,8 @@
 ---
-# =============================================================================
-# The demo applications' dev/qa/prod environments.
-#
-# Mirrors bootstrap/templates/app-environments.yaml: both doors render the same
-# six Argo Applications, each tracking a gitops repository in the pattern's own
-# in-cluster GitLab. The clustergroup (Validated Patterns) door consumes this
-# as a `path:` application, because clustergroup emits an app entry's repoURL
-# verbatim -- the GitLab host can only be derived from the cluster domain
-# inside a chart like this one.
-#
-# The app set below is pattern glue, not per-install configuration: it must
-# stay in sync with the seeding list in components/gitlab/values.yaml, which
-# creates these repositories. (Collapsing the two into one list is a follow-up.)
-# =============================================================================
+# The demo applications' dev/qa/prod environments, for both install doors.
 
 # The cluster's apps subdomain, e.g. apps.<cluster>.<base-domain>. No default
-# is possible; the clustergroup entry passes the operator-injected
+# is possible; the clustergroup door passes the operator-injected
 # global.hubClusterDomain, the FSC door its deployer.domain.
 domain: ''
 # Namespace of the pattern's own GitLab; the host is gitlab-<ns>.<domain>.
@@ -25,14 +12,17 @@ gitlabNamespace: gitlab
 argocdNamespace: openshift-gitops
 argocdProject: default
 syncWave: "16"
+# Labels added to every Application; the FSC door passes the demo.redhat.com
+# labels RHDP watches for health monitoring.
+extraLabels: {}
 
 global:
-  # Only the Application label uses this; clustergroup always passes the real
-  # pattern name as a parameter.
   pattern: tssc-validated-pattern
 
 # One entry per demo application; `name` prefixes its per-environment
-# Application names (spring-boot-example-dev, ...).
+# Application names (spring-boot-example-dev, ...). Must stay in sync with
+# the seeding list in components/gitlab/values.yaml, which creates these
+# repositories.
 apps:
   - name: spring-boot-example
     gitGroup: development
