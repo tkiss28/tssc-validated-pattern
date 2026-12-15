@@ -1,5 +1,8 @@
 ---
-# The demo applications' dev/qa/prod environments, for both install doors.
+# The demo applications' dev/qa/prod environments, for the Validated
+# Patterns door. The FSC door renders the same Applications from
+# bootstrap/templates/app-environments.yaml and its own list in
+# bootstrap/values.yaml -- change both together.
 
 # The cluster's apps subdomain, e.g. apps.<cluster>.<base-domain>. No default
 # is possible; the clustergroup door passes the operator-injected
@@ -12,9 +15,6 @@ gitlabNamespace: gitlab
 argocdNamespace: openshift-gitops
 argocdProject: default
 syncWave: "16"
-# Labels added to every Application; the FSC door passes the demo.redhat.com
-# labels RHDP watches for health monitoring.
-extraLabels: {}
 
 global:
   pattern: tssc-validated-pattern

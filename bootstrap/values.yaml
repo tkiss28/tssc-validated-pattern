@@ -270,9 +270,43 @@ components:
     enabled: true
     syncWave: "16"
 
-  # The demo applications' dev/qa/prod environments. The app list lives in
-  # components/app-environments/values.yaml, shared with the Validated
-  # Patterns door; see that chart for why these come last.
+  # The example application's dev/qa/prod environments — the consumer end of
+  # the CD chain. Wave 16, AFTER everything else, deliberately: each
+  # Application's health includes the Deployment pulling its image, and the
+  # initial tags only appear in Quay after the first ci-build-publish run.
+  # Expect ImagePullBackOff here on a fresh install until promotions land.
   appEnvironments:
     enabled: true
     syncWave: "16"
+    gitGroup: development
+    gitopsRepo: spring-boot-example-gitops
+    revision: main
+    chartPath: app/spring-boot-example
+    environments:
+      - name: dev
+        namespace: spring-boot-example-dev
+        valuesFile: environments/dev/values.yaml
+      - name: qa
+        namespace: spring-boot-example-qa
+        valuesFile: environments/qa/values.yaml
+      - name: prod
+        namespace: spring-boot-example-prod
+        valuesFile: environments/prod/values.yaml
+    # The Lightwell Java demo application environments -- same pattern,
+    # separate chart path and namespaces.
+    lightwellEnvironments:
+      enabled: true
+      gitGroup: development
+      gitopsRepo: lightwell-java-demo-app-gitops
+      revision: main
+      chartPath: app/lightwell-java-demo
+      environments:
+        - name: dev
+          namespace: lightwell-java-demo-dev
+          valuesFile: environments/dev/values.yaml
+        - name: qa
+          namespace: lightwell-java-demo-qa
+          valuesFile: environments/qa/values.yaml
+        - name: prod
+          namespace: lightwell-java-demo-prod
+          valuesFile: environments/prod/values.yaml

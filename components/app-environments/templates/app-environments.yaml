@@ -24,9 +24,6 @@ metadata:
   namespace: {{ $.Values.argocdNamespace }}
   labels:
     validatedpatterns.io/pattern: {{ $.Values.global.pattern }}
-    {{- range $key, $value := $.Values.extraLabels }}
-    {{ $key }}: {{ $value | quote }}
-    {{- end }}
   annotations:
     argocd.argoproj.io/sync-wave: {{ $.Values.syncWave | quote }}
   finalizers:
