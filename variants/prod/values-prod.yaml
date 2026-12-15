@@ -53,12 +53,13 @@ clusterGroup:
   targetCluster: in-cluster
   # Each entry gets a framework OperatorGroup scoped to itself, so the
   # subscriptions below resolve namespaced rather than AllNamespaces.
+  # Map form, not a list: maps merge across values files.
   # shortcut: a second OperatorGroup in one of these namespaces throws
   # MultipleOperatorGroupsFound -- on clusters with a manual ODF install,
   # remove that OperatorGroup before the first pattern install.
   namespaces:
-  - keycloak
-  - openshift-storage
+    keycloak:
+    openshift-storage:
   subscriptions:
     rhbk:
       name: rhbk-operator
