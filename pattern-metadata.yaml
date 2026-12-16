@@ -27,17 +27,20 @@ requirements:
       platform:
         aws:
           replicas: 3
-          type: m5.2xlarge
+          type: m5.4xlarge
     controlPlane:
       platform:
         aws:
           replicas: 3
           type: m5.xlarge
 extra_features:
-  hypershift_support: false
+  hypershift_support: true
   spoke_support: false
 external_requirements:
   cluster_sizing_note: >-
-    Inductive sizing; the demo also runs its self-sufficiency components on a
-    single-node OpenShift cluster. Install needs OpenShift GitOps; everything
-    else (Vault, External Secrets, GitLab, object storage) is pattern-local.
+    Classic OpenShift and hosted control plane (HCP) deployments are both
+    supported, as the pattern has no special control-plane requirements.
+    The reference demo configuration uses 3 workers with 64 GiB of RAM each
+    to accommodate concurrent Tekton PipelineRuns during installation.
+    With less memory a worker may experience memory pressure, causing
+    PipelineRuns to fail and require a manual retry.
