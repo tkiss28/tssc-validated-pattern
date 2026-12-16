@@ -318,9 +318,9 @@ clusterGroup:
         value: '{{ .Values.pipelineNamespace }}'
     # The clustergroup chart has no helm.releaseName passthrough, so the Helm
     # release name is the app name, artifactory-chart, and the JFrog chart
-    # names its StatefulSet, postgres ServiceAccount and DB-password Secret
-    # after it. The three overrides below pin those back to the names the
-    # shared artifactory component creates. Upstream PR candidate.
+    # names its resources after it. fullnameOverride below pins them back to
+    # the names the shared artifactory component expects (same set as the
+    # bootstrap door, which pins releaseName instead). Upstream PR candidate.
     artifactory-chart:
       name: artifactory-chart
       annotations:
@@ -332,7 +332,7 @@ clusterGroup:
       ignoreDifferences:
       - group: apps
         kind: StatefulSet
-        name: artifactory-chart
+        name: artifactory
         jsonPointers:
         - /spec/template/metadata/annotations/checksum~1artifactory-unified-secret
         - /spec/volumeClaimTemplates
@@ -349,6 +349,11 @@ clusterGroup:
       overrides:
       - name: global.compatibility.openshift.adaptSecurityContext
         value: disabled
+      # The bundled postgres is deliberately NOT renamed: the chart hardcodes
+      # jdbc://<release>-postgresql in files/system.yaml, which ignores a
+      # postgresql fullnameOverride, so renaming it breaks the DB connection.
+      - name: artifactory.fullnameOverride
+        value: artifactory
       - name: artifactory.nginx.enabled
         value: 'false'
       - name: artifactory.postgresql.auth.username

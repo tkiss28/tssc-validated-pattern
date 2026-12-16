@@ -21,7 +21,7 @@
 # for its valuesObject and the reasoning behind each.
 # -----------------------------------------------------------------------------
 
-# Namespace the extras and the JFegg chart land in.
+# Namespace the extras and the JFrogg chart land in.
 namespace: artifactory
 
 # Namespace the maven-settings Secret is written into (the Tekton layer).
