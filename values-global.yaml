@@ -3,8 +3,8 @@
 # variants/prod/values-prod.yaml.
 global:
   pattern: tssc-validated-pattern
-  repoURL: https://github.com/tkiss28/tssc-validated-pattern.git
-  targetRevision: flpath-5140_patternize
+  repoURL: https://github.com/project-lightpath/tssc-validated-pattern.git
+  targetRevision: main
   # Use the instance selected by the Patterns Operator, which sets the
   # controller's 8Gi memory limit before creating the root application.
   singleArgoCD: true
