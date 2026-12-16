@@ -208,7 +208,7 @@ APP=spring-boot-example-application
 RUN_PREFIX=cve-analysis-spring-boot-
 SCM_SECRET=scm-auth-secret
 
-WORKSPACE_TEMPLATE=$(mktemp)
+WORKSPACE_TEMPLATE=$(mktemp).yaml
 cat > "$WORKSPACE_TEMPLATE" <<'EOF'
 spec:
   accessModes: [ReadWriteOnce]
