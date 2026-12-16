@@ -114,9 +114,8 @@ manual demo; neither installation path requires them.
 
 ## Requirements
 
-- An OpenShift cluster you have `cluster-admin` on. Validated on single-node
-  OpenShift and on a 3-worker hosted control plane; nothing else needs to be
-  pre-installed.
+- An OpenShift cluster with `cluster-admin` access. Plan for at least 3 workers
+  with 12 vCPUs and 64 GiB RAM each to handle concurrent pipeline runs.
 - A default StorageClass.
 - An API key for an OpenAI-compatible LLM endpoint, the one credential the
   pattern cannot generate for itself. You seed it after install, see below.

@@ -51,17 +51,15 @@ chart-test: ## Run the component charts' Python tests (renders with helm, no clu
 	done
 
 # The AI key is the one credential the vault-secrets Job never generates, so
-# on clusters where no deployer injects it (the SNO route) it is seeded here.
+# unless it is already in Vault (or injected by the RHDP deployer on the FSC
+# door) it is seeded here, deliberately by hand.
 VAULT_NAMESPACE ?= vault
 VAULT_PATH_PREFIX ?= tssc-validated-pattern
 PIPELINE_NAMESPACE ?= tssc-app-ci
 
-# AI_BASE_URL / AI_MODEL are optional overrides of the committed defaults in
-# pipelines/config/ai-agent-config.yaml. Patching the live ConfigMap sticks:
-# the tekton-config Application ignores differences on /data/AI_BASE_URL and
-# /data/AI_MODEL, so Argo's selfHeal leaves them alone. It only sticks while
-# ai.apiUrl / ai.model stay EMPTY in the variant values -- a non-empty value
-# makes the tekton-cluster-defaults Job re-patch the ConfigMap on every sync.
+# AI_BASE_URL / AI_MODEL override the committed ai-agent-config defaults. The
+# patch survives selfHeal (tekton-config ignores those two keys) as long as
+# ai.apiUrl / ai.model stay empty in the variant values.
 .PHONY: seed-ai-key
 seed-ai-key: ## Seed AI_API_KEY, and optionally AI_BASE_URL / AI_MODEL (environment or gitignored .env)
 	@if [ -f .env ]; then . ./.env; fi; \
