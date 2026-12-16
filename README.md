@@ -272,7 +272,7 @@ oc -n automation-orchestrator-operator-system get route
 oc -n artifactory get route
 
 # Quay
-oc -n quay-registry get route
+oc -n quay-registry get route quay-quay
 
 # RHTPA
 oc -n trusted-profile-analyzer get route
