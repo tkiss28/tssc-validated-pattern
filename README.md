@@ -115,7 +115,8 @@ manual demo; neither installation path requires them.
 ## Requirements
 
 - An OpenShift cluster with `cluster-admin` access. Plan for at least 3 workers
-  with 12 vCPUs and 64 GiB RAM each to handle concurrent pipeline runs.
+  with 64 GiB RAM and 12 vCPUs each. RAM is the binding constraint: the
+  concurrent pipeline runs during the install are what exhaust a worker.
 - A default StorageClass.
 - An API key for an OpenAI-compatible LLM endpoint, the one credential the
   pattern cannot generate for itself. You seed it after install, see below.

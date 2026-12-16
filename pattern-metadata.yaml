@@ -1,8 +1,6 @@
 ---
 # Pattern metadata for the Validated Patterns catalog (sandbox tier).
 # Field reference: validatedpatterns.io / pattern-metadata-schema-reference.
-# NOTE: docs_url / ci_url are placeholders until the docs story lands
-# (Antora assemblies are planned); repo and issues are live.
 metadata_version: "1.0"
 name: tssc-validated-pattern
 pattern_version: "1.0"
@@ -40,7 +38,9 @@ external_requirements:
   cluster_sizing_note: >-
     Classic OpenShift and hosted control plane (HCP) deployments are both
     supported, as the pattern has no special control-plane requirements.
-    The reference demo configuration uses 3 workers with 64 GiB of RAM each
-    to accommodate concurrent Tekton PipelineRuns during installation.
-    With less memory a worker may experience memory pressure, causing
-    PipelineRuns to fail and require a manual retry.
+    The demo needs 3 workers with 64 GiB of RAM and at least 12 vCPUs each,
+    validated at both 12 and 16 vCPUs. Memory is the binding constraint:
+    with less, a worker experiences memory pressure during the install's
+    concurrent Tekton PipelineRuns and those runs require a manual retry.
+    m5.4xlarge is named above because it is the smallest m5 size with
+    64 GiB; its 16 vCPUs exceed the minimum.
